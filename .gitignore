@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+rust/target/
+rust/tools/out/
+rust/examples/web/pkg/
+node_modules/
+# home-server-only hosting bits (certificate, key, local Caddy script)
+web/lan/
+web/public/
+web/add-caddy-site.sh

@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Tones</title>
+<meta name="description" content="Send text between two phones as robot beeps, and listen for them.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='7' width='24' height='19' rx='5' fill='%2339c5ff'/%3E%3Ccircle cx='12' cy='16' r='3' fill='%230c1117'/%3E%3Ccircle cx='20' cy='16' r='3' fill='%230c1117'/%3E%3Crect x='15' y='2' width='2' height='5' fill='%2339c5ff'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eef1f4;
+  --panel: #ffffff;
+  --panel-2: #f5f7f9;
+  --ink: #13202b;
+  --muted: #5a6977;
+  --line: #d3dae1;
+  --accent: #0b7fc0;
+  --accent-ink: #ffffff;
+  --led: #12a361;
+  --led-off: #b9c3cc;
+  --warn: #b4410f;
+  --warn-bg: #fff1e8;
+  --scope-bg: #0f1820;
+  --scope-bar: #39c5ff;
+  --scope-band: rgba(57, 197, 255, 0.10);
+  --radius: 14px;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1016;
+    --panel: #131b24;
+    --panel-2: #0f161e;
+    --ink: #e3ecf4;
+    --muted: #8796a6;
+    --line: #243241;
+    --accent: #39c5ff;
+    --accent-ink: #03121b;
+    --led: #3ef08f;
+    --led-off: #2d3b49;
+    --warn: #ff9a62;
+    --warn-bg: #2a1810;
+    --scope-bg: #081017;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1016;
+  --panel: #131b24;
+  --panel-2: #0f161e;
+  --ink: #e3ecf4;
+  --muted: #8796a6;
+  --line: #243241;
+  --accent: #39c5ff;
+  --accent-ink: #03121b;
+  --led: #3ef08f;
+  --led-off: #2d3b49;
+  --warn: #ff9a62;
+  --warn-bg: #2a1810;
+  --scope-bg: #081017;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; }
+header { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; }
+.face { width: 44px; height: 44px; flex: none; }
+.face .eye { fill: var(--bg); transition: fill .15s; }
+body.hearing .face .eye { fill: var(--led); }
+h1 { font: 700 22px/1.1 var(--mono); letter-spacing: .02em; margin: 0; }
+.sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.theme { margin-left: auto; }
+section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+h2 {
+  font: 600 12px/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+h2 .num { color: var(--accent); }
+textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  font: 16px/1.4 var(--sans);
+  color: var(--ink);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+textarea:focus, button:focus-visible, .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+button {
+  font: 600 16px/1 var(--sans);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 12px 20px;
+  min-height: 44px;
+  cursor: pointer;
+  background: var(--accent);
+  color: var(--accent-ink);
+  touch-action: manipulation;
+}
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: default; }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
+button.small { font-size: 13px; padding: 8px 12px; min-height: 36px; }
+.stats { font: 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; min-height: 17px; }
+.stats.bad { color: var(--warn); }
+.status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.led { width: 10px; height: 10px; border-radius: 50%; background: var(--led-off); flex: none; }
+body.hearing .led { background: var(--led); box-shadow: 0 0 8px var(--led); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { body.hearing .led { animation: none; } }
+.notice {
+  display: none;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 14px;
+}
+.notice.show { display: block; }
+.scope { position: relative; margin-top: 12px; }
+canvas {
+  display: block;
+  width: 100%;
+  height: 96px;
+  border-radius: 10px;
+  background: var(--scope-bg);
+}
+.meter { height: 6px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); margin-top: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--led); transition: width .08s linear; }
+.axis { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--muted); margin-top: 4px; }
+ol.msgs { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+ol.msgs li {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--led);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+}
+ol.msgs li.fail { border-left-color: var(--warn); color: var(--muted); }
+ol.msgs li.me { border-left-color: var(--accent); margin-left: 28px; }
+ol.msgs li.me.fail { border-left-color: var(--warn); color: inherit; }
+ol.msgs li.them { margin-right: 28px; }
+ol.msgs .who { font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+ol.msgs .text { font-size: 17px; word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
+ol.msgs .meta { font: 11px/1.4 var(--mono); color: var(--muted); margin-top: 4px; }
+.empty { color: var(--muted); font-size: 14px; margin-top: 14px; }
+.drop {
+  display: block;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+}
+.drop.over { border-color: var(--accent); color: var(--ink); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop b { color: var(--accent); font-weight: 600; }
+footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 18px; }
+.voices { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; border: 0; }
+.voices legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.voices label {
+  display: block; position: relative; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  background: var(--panel-2); font-size: 14px; line-height: 1.3;
+}
+.voices input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.voices b { display: block; font: 600 14px/1.2 var(--mono); }
+.voices small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.voices label.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.voices label.focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg class="face" viewBox="0 0 44 44" aria-hidden="true">
+      <rect x="21" y="2" width="2" height="7" rx="1" fill="var(--accent)"/>
+      <circle cx="22" cy="3" r="2.5" fill="var(--accent)"/>
+      <rect x="4" y="9" width="36" height="30" rx="9" fill="var(--accent)"/>
+      <circle class="eye" cx="15.5" cy="22" r="4.2"/>
+      <circle class="eye" cx="28.5" cy="22" r="4.2"/>
+      <rect x="15" y="31" width="14" height="2.4" rx="1.2" fill="var(--bg)"/>
+    </svg>
+    <div>
+      <h1>Robot Tones</h1>
+      <div class="sub" id="subtitle">Text as robot beeps</div>
+    </div>
+    <button class="ghost small theme" id="theme" type="button" aria-label="Change theme">Auto</button>
+  </header>
+
+  <section aria-labelledby="talk-h">
+    <h2 id="talk-h"><span class="num">01</span> Talk</h2>
+    <div class="row" style="margin-top:0">
+      <button id="listen" type="button">Start talking</button>
+      <div class="status"><span class="led" aria-hidden="true"></span><span id="status">Microphone off</span></div>
+    </div>
+    <div class="notice" id="mic-note" role="alert"></div>
+    <p class="sub" style="margin:10px 0 0">Open this page on two phones and press <b>Start talking</b> on both. Each phone listens and sends. When a message arrives, the other phone beeps back "got it". If it only half heard, it beeps "say again, slower", and the sender repeats it in a slower voice.</p>
+    <label for="msg" class="sub" style="display:block;margin:12px 0 6px">Message</label>
+    <textarea id="msg" maxlength="2000" spellcheck="true">Hello, my name is home server.</textarea>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <fieldset class="voices" id="voices">
+      <legend>First voice to try (it slows down by itself if asked)</legend>
+      <label><input type="radio" name="voice" value="flash"><b>flash</b><small>Fastest. Phones close, quiet.</small></label>
+      <label><input type="radio" name="voice" value="air" checked><b>air</b><small>Made for a room.</small></label>
+      <label><input type="radio" name="voice" value="calm"><b>calm</b><small>Slowest, sturdiest.</small></label>
+      <label><input type="radio" name="voice" value="quick"><b>quick</b><small>Fast. Close up only.</small></label>
+    </fieldset>
+    <div class="row">
+      <button id="beep" type="button">Send</button>
+      <button id="save" class="ghost" type="button">Save WAV</button>
+    </div>
+    <div class="notice" id="send-note" role="status"></div>
+    <div class="scope">
+      <canvas id="scope" aria-label="Live sound spectrum, 500 Hz to 6.5 kHz"></canvas>
+      <div class="axis"><span>0.5 kHz</span><span>tone band</span><span>6.5 kHz</span></div>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    </div>
+    <div class="row">
+      <button id="keep" class="ghost small" type="button" disabled>Save what I heard</button>
+      <span class="stats" id="keep-note" style="margin:0">The last 10 s of sound, as a WAV file to send in if a message fails.</span>
+    </div>
+    <ol class="msgs" id="msgs" aria-live="polite"></ol>
+    <div class="empty" id="empty">The chat shows up here.</div>
+  </section>
+
+  <section aria-labelledby="file-h">
+    <h2 id="file-h"><span class="num">02</span> Load file</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".wav,audio/wav,audio/x-wav,audio/*">
+      Drop a recording here, or <b>pick a file</b>
+    </label>
+    <div class="stats" id="file-stats" aria-live="polite"></div>
+  </section>
+
+  <footer>Both phones need this page. Turn the volume up. Talk one at a time: a phone can't hear while it beeps.</footer>
+</main>
+
+<script>/*@TABLES@*/</script>
+<script>/*@CODEC@*/</script>
+<script>
+(function () {
+  "use strict";
+  var C = window.RobotCodec;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- small storage helpers (nothing important lives here)
+  function load(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+  function store(key, v) { try { window.localStorage.setItem(key, v); } catch (e) { /* fine */ } }
+
+  // ---- theme: auto -> light -> dark
+  var themes = ["auto", "light", "dark"];
+  function setTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    $("theme").textContent = t[0].toUpperCase() + t.slice(1);
+    store("rt-theme", t);
+  }
+  setTheme(themes.indexOf(load("rt-theme")) >= 0 ? load("rt-theme") : "auto");
+  $("theme").onclick = function () {
+    var cur = document.documentElement.getAttribute("data-theme") || "auto";
+    setTheme(themes[(themes.indexOf(cur) + 1) % 3]);
+  };
+
+  // ---- one audio context for everything, made on the first tap
+  var ctx = null;
+  function audio() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error("This browser has no Web Audio.");
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  // ---- voice picker
+  var voice = C.VOICES.some(function (v) { return v.name === load("rt-voice"); }) ? load("rt-voice") : "air";
+  var radios = document.querySelectorAll("input[name=voice]");
+  function markVoice() {
+    Array.prototype.forEach.call(radios, function (r) { r.parentNode.classList.toggle("on", r.checked); });
+  }
+  Array.prototype.forEach.call(radios, function (r) {
+    r.checked = r.value === voice;
+    r.onchange = function () {
+      if (!r.checked) return;
+      voice = r.value; store("rt-voice", voice); markVoice(); refresh();
+    };
+    r.onfocus = function () { r.parentNode.classList.add("focus"); };
+    r.onblur = function () { r.parentNode.classList.remove("focus"); };
+  });
+  markVoice();
+  // ---- send
+  var msg = $("msg"), stats = $("stats");
+  var saved = load("rt-draft");
+  if (saved) msg.value = saved;
+  function frameInfo() {
+    var text = msg.value;
+    if (!text) return { ok: false, note: "Type something to send." };
+    try {
+      var f = C.frameBits(text, voice);
+      var chars = Array.from(text).length;
+      return { ok: true, note: chars + (chars === 1 ? " letter" : " letters") + " → " + f.bytes +
+        (f.bytes === 1 ? " byte" : " bytes") + (f.parts.squashed ? "" : " (plain text)") +
+        " → " + C.duration(text, voice).toFixed(2) + " s in " + voice };
+    } catch (e) {
+      return { ok: false, note: e.message };
+    }
+  }
+  function refresh() {
+    var i = frameInfo();
+    stats.textContent = i.note;
+    stats.className = "stats" + (i.ok ? "" : " bad");
+    $("save").disabled = !i.ok;
+    if (typeof sendButton === "function" && $("beep")) { $("beep").disabled = !i.ok || (out && out.state !== "done"); }
+    $("subtitle").textContent = "Robots that talk back · first voice " + voice;
+  }
+  msg.addEventListener("input", function () { refresh(); store("rt-draft", msg.value); });
+  refresh();
+
+  function note(el, text) { el.textContent = text || ""; el.className = "notice" + (text ? " show" : ""); }
+
+  // ---- playing sound. The microphone hears this phone's own beeps (echo
+  // cancelling is off), so the listener is fed silence while we play, plus a
+  // short tail for the room echo to die down.
+  var muteUntil = 0, playing = 0;
+  var TAIL = 0.3;             // seconds of echo to ignore after our own beeps
+  var REPLY_DELAY = 0.8;      // wait before answering, so the sender stops hearing itself
+  var WAIT = 3.5;             // seconds the sender waits for an answer
+  var MAX_SENDS = 5;          // most tries for one message
+  function play(x) {
+    var ac = audio();
+    var buf = ac.createBuffer(1, x.length, ac.sampleRate);
+    buf.getChannelData(0).set(x);
+    var src = ac.createBufferSource();
+    src.buffer = buf;
+    src.connect(ac.destination);
+    var t0 = ac.currentTime + 0.03, dur = x.length / ac.sampleRate;
+    var lat = Math.max(0.05, (ac.outputLatency || 0) + (ac.baseLatency || 0));
+    muteUntil = Math.max(muteUntil, t0 + dur + TAIL + 2 * lat);
+    playing++;
+    return new Promise(function (res) {
+      src.onended = function () { playing--; res(); };
+      src.start(t0);
+    });
+  }
+  function deaf() { return !!ctx && (playing > 0 || ctx.currentTime < muteUntil); }
+
+  // ---- sending, with the handshake
+  var out = null;             // the message being sent: {text, ladder, step, sends, silent, state, item}
+  function ladderFrom(v) {
+    var L = C.LADDER, i = L.indexOf(v);
+    return i >= 0 ? L.slice(i) : [v].concat(L.slice(1));
+  }
+  function busy() { return out && out.state !== "done"; }
+  function setOut(o, text, cls) {
+    o.item.meta.textContent = clock() + " · " + text;
+    o.item.li.className = "me" + (cls ? " " + cls : "");
+  }
+  function attempt() {
+    var o = out, v = o.ladder[o.step];
+    o.sends++;
+    o.state = "sending";
+    o.tried.push(v);
+    setOut(o, "sending in " + v + (o.sends > 1 ? " (try " + o.sends + ")" : "") + "…");
+    sendButton();
+    var x;
+    try { x = C.encode(o.text, audio().sampleRate, v); } catch (e) { done(o, "failed: " + e.message, false); return; }
+    play(x).then(function () {
+      if (out !== o) return;
+      if (!listening) { done(o, "sent in " + v + " · microphone off, so no answer", true); return; }
+      o.state = "waiting";
+      setOut(o, "sent in " + v + " · waiting for “got it”…");
+      o.timer = setTimeout(function () { noAnswer(o); }, WAIT * 1000);
+    }, function (e) { done(o, "could not play sound: " + e.message, false); });
+  }
+  function done(o, text, ok) {
+    clearTimeout(o.timer);
+    o.state = "done";
+    setOut(o, text + (o.tried.length > 1 ? " · tried " + o.tried.join(" → ") : ""), ok ? "" : "fail");
+    sendButton();
+  }
+  function noAnswer(o) {
+    if (out !== o || o.state !== "waiting") return;
+    if (o.silent >= 1 || o.sends >= MAX_SENDS) { done(o, "failed: no answer", false); return; }
+    o.silent++;
+    attempt();                // silence: try once more in the same voice
+  }
+  function heardControl(c) {
+    if (deaf()) return;
+    var o = out;
+    if (!o || o.state !== "waiting") return;        // not waiting for an answer: ignore it
+    clearTimeout(o.timer);
+    if (c.kind === "ack") { done(o, "delivered in " + o.ladder[o.step], true); return; }
+    if (o.sends >= MAX_SENDS) { done(o, "failed: still asked to say it again", false); return; }
+    if (o.step < o.ladder.length - 1) o.step++;
+    o.state = "sending";
+    setOut(o, "asked to slow down → " + o.ladder[o.step] + "…", "slow");
+    setTimeout(function () { if (out === o) attempt(); }, 300);
+  }
+  function sendButton() {
+    var i = frameInfo();
+    $("beep").disabled = !i.ok || busy();
+    $("beep").textContent = busy() ? "Sending…" : "Send";
+  }
+  $("beep").onclick = function () {
+    if (busy()) return;
+    note($("send-note"), "");
+    try { audio(); } catch (e) { note($("send-note"), "Could not play sound: " + e.message); return; }
+    out = { text: msg.value, ladder: ladderFrom(voice), step: 0, sends: 0, silent: 0, tried: [],
+      state: "new", item: chatItem("me", "You", msg.value) };
+    if (!listening) note($("send-note"), "Press Start talking too, so this phone can hear “got it”.");
+    attempt();
+  };
+
+  // ---- hearing messages and answering them
+  var lastIn = null, lastNack = 0;
+  function answer(kind) {
+    setTimeout(function () {
+      if (listening) play(C.encodeControl(kind, audio().sampleRate));
+    }, REPLY_DELAY * 1000);
+  }
+  function heardMessage(r) {
+    var now = Date.now(), meta = r.voice + " · " + r.length + " bytes" +
+      (r.bytes_fixed ? " · fixed " + r.bytes_fixed : "");
+    if (lastIn && lastIn.text === r.text && now - lastIn.at < 20000) {
+      lastIn.at = now;
+      lastIn.count++;                               // our "got it" was lost: same message again
+      lastIn.item.meta.textContent = clock() + " · arrived in " + meta + " · heard " + lastIn.count + " times";
+    } else {
+      var it = chatItem("them", "Them", r.text);
+      it.meta.textContent = clock() + " · arrived in " + meta + " · said “got it”";
+      lastIn = { text: r.text, at: now, count: 1, item: it };
+    }
+    answer("ack");
+  }
+  function heardJunk(ev) {
+    if (out && out.state !== "done") return;       // busy sending: not for us
+    var now = Date.now();
+    if (now - lastNack < 1500) return;
+    lastNack = now;
+    var it = chatItem("them", "Them", "(heard the start, but couldn't read it)");
+    it.li.className = "them fail";
+    it.meta.textContent = clock() + " · " + ev.error + " · asked “say again, slower”";
+    answer("nack");
+  }
+
+  $("save").onclick = function () {
+    try {
+      var fs = 48000;
+      download(C.writeWav(C.encode(msg.value, fs, voice), fs), "robot-tones-" + voice + ".wav");
+    } catch (e) {
+      note($("send-note"), "Could not save the file here: " + e.message);
+    }
+  };
+
+  function download(bytes, name) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+  // ---- message list
+  var list = $("msgs");
+  function clock() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function chatItem(cls, who, text) {
+    $("empty").style.display = "none";
+    var li = document.createElement("li");
+    li.className = cls;
+    var w = document.createElement("div"); w.className = "who"; w.textContent = who;
+    var t = document.createElement("div"); t.className = "text"; t.textContent = text;
+    var m = document.createElement("div"); m.className = "meta";
+    li.appendChild(w); li.appendChild(t); li.appendChild(m);
+    list.insertBefore(li, list.firstChild);
+    while (list.children.length > 50) list.removeChild(list.lastChild);
+    return { li: li, meta: m };
+  }
+  function showResult(r, from) {
+    var it = chatItem("them", from, r.text);
+    it.meta.textContent = clock() + " · " + r.voice + " · " + r.length + " bytes" +
+      (r.bytes_fixed ? " · fixed " + r.bytes_fixed : "") + " · speed " + r.speed.toFixed(3);
+  }
+
+  // ---- listen
+  var listening = null;          // {stream, nodes..., listener}
+  // the last 10 s the microphone heard, kept in a loop, for "Save what I heard"
+  var heard = null;
+  function keepSound(chunk) {
+    var h = heard, n = h.a.length;
+    for (var i = 0; i < chunk.length; i++) {
+      h.a[h.at++] = chunk[i];
+      if (h.at === n) { h.at = 0; h.full = true; }
+    }
+    $("keep").disabled = false;
+  }
+  $("keep").onclick = function () {
+    if (!heard) return;
+    var h = heard, x = h.full ? new Float32Array(h.a.length) : h.a.slice(0, h.at);
+    if (h.full) { x.set(h.a.subarray(h.at)); x.set(h.a.subarray(0, h.at), h.a.length - h.at); }
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    var name = "robot-tones-heard-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" +
+      p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + ".wav";
+    try {
+      download(C.writeWav(x, h.fs), name);
+      $("keep-note").textContent = "Saved " + (x.length / h.fs).toFixed(1) + " s as " + name + ".";
+    } catch (e) {
+      $("keep-note").textContent = "Could not save the file here: " + e.message;
+    }
+  };
+  var statusEl = $("status"), micNote = $("mic-note");
+  function setStatus(t) { statusEl.textContent = t; }
+
+  function micError(e) {
+    var n = e && e.name;
+    if (n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError")
+      return "The microphone is blocked. Allow it for this page, or open the page in its own browser tab. Sending still works.";
+    if (n === "NotFoundError" || n === "DevicesNotFoundError" || n === "OverconstrainedError")
+      return "No microphone found on this device. Sending still works.";
+    if (n === "NotReadableError" || n === "TrackStartError")
+      return "The microphone is busy in another app. Close it and try again.";
+    return "Could not open the microphone" + (e && e.message ? ": " + e.message : ".") + " Sending still works.";
+  }
+
+  async function startListening() {
+    note(micNote, "");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      note(micNote, "This page can't reach a microphone here. It needs a secure (https) page in a normal browser tab. Sending still works.");
+      return;
+    }
+    var ac;
+    try { ac = audio(); } catch (e) { note(micNote, e.message); return; }
+    $("listen").disabled = true;
+    setStatus("Asking for the microphone…");
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: {
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    } catch (e) {
+      $("listen").disabled = false;
+      setStatus("Microphone off");
+      note(micNote, micError(e));
+      return;
+    }
+    var fs = ac.sampleRate;
+    var L = new C.Listener(fs, {
+      onMessage: function (r) { if (!deaf()) heardMessage(r); },
+      onEvent: function (ev) { if (ev.type === "fail" && !deaf()) heardJunk(ev); },
+      onControl: heardControl,
+    });
+    var src = ac.createMediaStreamSource(stream);
+    var an = ac.createAnalyser();
+    an.fftSize = 2048;
+    an.smoothingTimeConstant = 0.5;
+    src.connect(an);
+    var mute = ac.createGain();
+    mute.gain.value = 0;
+    mute.connect(ac.destination);
+    heard = { a: new Float32Array(Math.round(10 * fs)), at: 0, full: false, fs: fs };
+    var feed = function (chunk) {
+      if (!listening) return;
+      keepSound(chunk);
+      // deaf while we beep: feed silence, so we never read our own sound
+      try { L.push(deaf() ? new Float32Array(chunk.length) : chunk); } catch (e) { console.error(e); }
+    };
+    var tap = null;
+    try {
+      if (!ac.audioWorklet || typeof AudioWorkletNode === "undefined") throw new Error("no worklet");
+      var code = "class Tap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}" +
+        "process(i){var c=i[0]&&i[0][0];if(c){for(var k=0;k<c.length;k++){this.b[this.n++]=c[k];" +
+        "if(this.n===this.b.length){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}registerProcessor('rt-tap',Tap);";
+      var url = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+      await ac.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      tap = new AudioWorkletNode(ac, "rt-tap", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
+      tap.port.onmessage = function (e) { feed(e.data); };
+    } catch (e) {
+      tap = ac.createScriptProcessor(4096, 1, 1);      // older browsers, or worklets blocked
+      tap.onaudioprocess = function (e) { feed(new Float32Array(e.inputBuffer.getChannelData(0))); };
+    }
+    src.connect(tap);
+    tap.connect(mute);
+    listening = { stream: stream, src: src, an: an, tap: tap, mute: mute, L: L };
+    stream.getAudioTracks().forEach(function (t) {
+      t.onended = function () { stopListening(); note(micNote, "The microphone was switched off."); };
+    });
+    document.body.classList.add("hearing");
+    $("listen").disabled = false;
+    $("listen").textContent = "Stop talking";
+    setStatus("Listening and ready to send, " + (fs / 1000).toFixed(1) + " kHz");
+    draw();
+  }
+
+  function stopListening() {
+    if (!listening) return;
+    var l = listening;
+    listening = null;
+    try { l.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* gone */ }
+    try { l.src.disconnect(); l.tap.disconnect(); l.mute.disconnect(); } catch (e) { /* gone */ }
+    if (l.tap.port) l.tap.port.onmessage = null;
+    document.body.classList.remove("hearing");
+    $("listen").textContent = "Start talking";
+    $("meter").style.width = "0";
+    setStatus("Microphone off");
+    clearScope();
+  }
+
+  $("listen").onclick = function () { if (listening) stopListening(); else startListening(); };
+
+  // ---- spectrum
+  var cv = $("scope"), g = cv.getContext("2d");
+  var LO = 500, HI = 6500;
+  function sizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(cv.clientWidth * dpr);
+    cv.height = Math.round(cv.clientHeight * dpr);
+  }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function clearScope() {
+    sizeCanvas();
+    g.fillStyle = css("--scope-bg");
+    g.fillRect(0, 0, cv.width, cv.height);
+    var w = cv.width, x0 = (1000 - LO) / (HI - LO) * w, x1 = (5750 - LO) / (HI - LO) * w;
+    g.fillStyle = css("--scope-band");
+    g.fillRect(x0, 0, x1 - x0, cv.height);
+  }
+  var spec = null;
+  function draw() {
+    if (!listening) return;
+    var an = listening.an, w = cv.width, h = cv.height;
+    if (!spec || spec.length !== an.frequencyBinCount) spec = new Float32Array(an.frequencyBinCount);
+    an.getFloatFrequencyData(spec);
+    clearScope();
+    var binHz = an.context.sampleRate / an.fftSize, bars = Math.max(24, Math.floor(w / 6));
+    g.fillStyle = css("--scope-bar");
+    for (var b = 0; b < bars; b++) {
+      var f0 = LO + (HI - LO) * b / bars, f1 = LO + (HI - LO) * (b + 1) / bars, mx = -140;
+      for (var k = Math.floor(f0 / binHz); k <= Math.ceil(f1 / binHz) && k < spec.length; k++) mx = Math.max(mx, spec[k]);
+      var v = Math.max(0, Math.min(1, (mx + 100) / 80));
+      var bw = w / bars;
+      g.fillRect(b * bw + 1, h - v * h, Math.max(1, bw - 2), v * h);
+    }
+    var lv = listening.L.level;
+    $("meter").style.width = Math.min(100, Math.round(Math.sqrt(lv) * 100)) + "%";
+    requestAnimationFrame(draw);
+  }
+  clearScope();
+  window.addEventListener("resize", function () { if (!listening) clearScope(); });
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", function () { if (!listening) clearScope(); });
+  }
+  $("theme").addEventListener("click", function () { if (!listening) clearScope(); });
+
+  // ---- load a file
+  var fileStats = $("file-stats");
+  async function toSamples(bytes) {
+    try { return C.readWav(bytes); } catch (e) {
+      var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OAC) throw e;
+      var oac = new OAC(1, 1, 48000);
+      var ab = await oac.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      var x = new Float32Array(ab.length);
+      for (var c = 0; c < ab.numberOfChannels; c++) {
+        var d = ab.getChannelData(c);
+        for (var i = 0; i < x.length; i++) x[i] += d[i] / ab.numberOfChannels;
+      }
+      return { fs: ab.sampleRate, x: x };
+    }
+  }
+  async function decodeFile(file) {
+    fileStats.className = "stats";
+    fileStats.textContent = "Reading " + file.name + "…";
+    try {
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      var w = await toSamples(bytes);
+      var found = 0;
+      var L = new C.Listener(w.fs, {
+        onMessage: function (r) { found++; showResult(r, file.name + " @ " + r.start.toFixed(2) + " s"); },
+        onControl: function (c) {
+          found++;
+          var it = chatItem("them", file.name + " @ " + c.start.toFixed(2) + " s",
+            c.kind === "ack" ? "(got it)" : "(say again, slower)");
+          it.meta.textContent = clock() + " · control signal · match " + c.score.toFixed(2);
+        },
+      });
+      var step = w.fs;                          // one second per tick keeps the page responsive
+      for (var i = 0; i < w.x.length; i += step) {
+        L.push(w.x.subarray(i, i + step));
+        await new Promise(function (r) { setTimeout(r, 0); });
+      }
+      L.flush();
+      fileStats.textContent = file.name + ": " + (w.x.length / w.fs).toFixed(1) + " s, " +
+        (found ? found + (found === 1 ? " signal" : " signals") + " found" : "nothing found");
+      if (!found) fileStats.className = "stats bad";
+    } catch (e) {
+      fileStats.className = "stats bad";
+      fileStats.textContent = "Could not read " + file.name + ": " + e.message;
+    }
+  }
+  $("file").onchange = function () { if (this.files[0]) decodeFile(this.files[0]); this.value = ""; };
+  var drop = $("drop");
+  ["dragenter", "dragover"].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files[0];
+    if (f) decodeFile(f);
+  });
+})();
+</script>
+</body>
+</html>

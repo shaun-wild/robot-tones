@@ -1,0 +1,18 @@
+[package]
+name = "robot-tones-cli"
+description = "Command line for robot tones: encode, decode, control, listen, talk."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "robot-tones"
+path = "src/main.rs"
+
+[features]
+audio = ["dep:cpal"]
+
+[dependencies]
+robot-tones = { path = "../robot-tones" }
+cpal = { version = "0.15.3", optional = true }

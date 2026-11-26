@@ -1,0 +1,14 @@
+[package]
+name = "robot-tones-wasm"
+description = "WebAssembly bindings for robot tones."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+robot-tones = { path = "../robot-tones" }
+wasm-bindgen = "=0.2.129"

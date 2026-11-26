@@ -1,0 +1,170 @@
+[
+{
+"text": "",
+"flag": 0,
+"hex": "",
+"pack": "0010"
+},
+{
+"text": "ok",
+"flag": 0,
+"hex": "6f6b",
+"pack": "988870"
+},
+{
+"text": "OK",
+"flag": 0,
+"hex": "4f4b",
+"pack": "995458"
+},
+{
+"text": "Ok",
+"flag": 0,
+"hex": "4f6b",
+"pack": "989e"
+},
+{
+"text": "i",
+"flag": 0,
+"hex": "69",
+"pack": "36b720"
+},
+{
+"text": "I",
+"flag": 0,
+"hex": "49",
+"pack": "2db0"
+},
+{
+"text": "I'm",
+"flag": 1,
+"hex": "8aa8",
+"pack": "8aa8"
+},
+{
+"text": "i'M",
+"flag": 0,
+"hex": "69274d",
+"pack": "8bb25d"
+},
+{
+"text": "x'",
+"flag": 0,
+"hex": "7827",
+"pack": "0198cbeef4"
+},
+{
+"text": "'quoted'",
+"flag": 0,
+"hex": "2771756f74656427",
+"pack": "17c9a6872d360b06"
+},
+{
+"text": "don't stop",
+"flag": 1,
+"hex": "9f955934",
+"pack": "9f955934"
+},
+{
+"text": "Hello, my name is home server.",
+"flag": 1,
+"hex": "a59eb503146a3560",
+"pack": "a59eb503146a3560"
+},
+{
+"text": "Robot 7 to base: battery 82%, all good.",
+"flag": 1,
+"hex": "b54a17b59e7b3b69c83974cb7b43bc",
+"pack": "b54a17b59e7b3b69c83974cb7b43bc"
+},
+{
+"text": "I think I'm ready. Are you?",
+"flag": 1,
+"hex": "33a6a72b5869f6d6",
+"pack": "33a6a72b5869f6d6"
+},
+{
+"text": "The quick brown fox jumps over the lazy dog.",
+"flag": 1,
+"hex": "20c7f998f23fc8dedb00cd0d43c0af7b11d0ad6ae3378628",
+"pack": "20c7f998f23fc8dedb00cd0d43c0af7b11d0ad6ae3378628"
+},
+{
+"text": "Kitchen lights off, door locked, 21 degrees.",
+"flag": 1,
+"hex": "d712a75bfb75ab94c8b961a218040aeae6f8",
+"pack": "d712a75bfb75ab94c8b961a218040aeae6f8"
+},
+{
+"text": "Beep boop 🤖🔊 all systems go ✓",
+"flag": 1,
+"hex": "fc11817fcac501e2a2439c4e863b3b1bd49c2a87aae8664552",
+"pack": "fc11817fcac501e2a2439c4e863b3b1bd49c2a87aae8664552"
+},
+{
+"text": "  leading and trailing spaces  ",
+"flag": 1,
+"hex": "145bd53de2e1d3730573cdee15f0471cdcf0",
+"pack": "145bd53de2e1d3730573cdee15f0471cdcf0"
+},
+{
+"text": "tabs\tand\nnew lines\n",
+"flag": 1,
+"hex": "014e397d4bfcffc31f7076db30",
+"pack": "014e397d4bfcffc31f7076db30"
+},
+{
+"text": "MiXeD CaSe WoRdS and ALLCAPS and Capital",
+"flag": 1,
+"hex": "0ed4ccf3cde3fa210a70b620bce85419694838ecd6024ff8",
+"pack": "0ed4ccf3cde3fa210a70b620bce85419694838ecd6024ff8"
+},
+{
+"text": "zxqv qwrtp unlisted",
+"flag": 1,
+"hex": "01a1267bb6a720bf7326be0d704b6f60",
+"pack": "01a1267bb6a720bf7326be0d704b6f60"
+},
+{
+"text": "0 00 0123456789 3.14159 -42",
+"flag": 1,
+"hex": "0f4d5d860896304aaced2f4f298738367ae8add7",
+"pack": "0f4d5d860896304aaced2f4f298738367ae8add7"
+},
+{
+"text": "(brackets) [square] {curly} <angle> \"quotes\" @#$%^&*_~`|\\/",
+"flag": 0,
+"hex": "28627261636b65747329205b7371756172655d207b6375726c797d203c616e676c653e202271756f7465732220402324255e262a5f7e607c5c2f",
+"pack": "1acb1ac19611050891b5812f99f89d5613ded16a3872194d60ce9d85c9dbd0da58ad7cbf58fc78fe72df127c57154cef9e6df33a49feaaa9da3198"
+},
+{
+"text": "é café naïve ünïcödé 中文 日本語 한국어 🙂",
+"flag": 0,
+"hex": "c3a920636166c3a9206e61c3af766520c3bc6ec3af63c3b664c3a920e4b8ade6968720e697a5e69cace8aa9e20ed959ceab5adec96b420f09f9982",
+"pack": "13a44025ad6008cc79de2e0e2ec1ad100826cfcba0d30a70359bdd5d9022cc4554e387b63ee03948746d472ddeb2130dbec0b0c83739f2c7ec45a8259628cd6a61e82476fb"
+},
+{
+"text": "!!! ??? ... ,,,",
+"flag": 0,
+"hex": "212121203f3f3f202e2e2e202c2c2c",
+"pack": "17be9cb723657c6a77c03f8a56af507b3fee2218"
+},
+{
+"text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+"flag": 0,
+"hex": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+"pack": "0025c0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000358"
+},
+{
+"text": "Status report from the garden robot: lights on, door closed, battery at 64%, temperature 21 degrees, water tank half full. The camera saw a fox near the shed at 3am and the kitchen robot says the coff",
+"flag": 1,
+"hex": "c9281a9e90ea652f2649d8c5ed4536938a331a2606ef43c9f030f4458ab44d86e4e2b546d5e2c2694170b50f77aefa182cfbd697585f781791891b6824a308713580",
+"pack": "c9281a9e90ea652f2649d8c5ed4536938a331a2606ef43c9f030f4458ab44d86e4e2b546d5e2c2694170b50f77aefa182cfbd697585f781791891b6824a308713580"
+},
+{
+"text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+"flag": 1,
+"hex": "e7dd200f6bd29d7591cb4869e6edd80d352028a4fec96a6fa42d388a9d2b7a0adbbbc79ed24e201713f01467214fbbb8ba9b0a78ce857e9dcc0ce630117ce6ce294c028f50eb82a68307c0c77ccdc00b21c32a4431825394d4996be29684b77e937e4563e58e94cf022bece2df1e3f15f778c3488687520688a3c04a39bd77779cad91539a8a4e6cbb4462576e0eefdfa9e16e945b026eeecf7eaadbd12dcb961e132c2a3b148db0be8cdcceb0",
+"pack": "e7dd200f6bd29d7591cb4869e6edd80d352028a4fec96a6fa42d388a9d2b7a0adbbbc79ed24e201713f01467214fbbb8ba9b0a78ce857e9dcc0ce630117ce6ce294c028f50eb82a68307c0c77ccdc00b21c32a4431825394d4996be29684b77e937e4563e58e94cf022bece2df1e3f15f778c3488687520688a3c04a39bd77779cad91539a8a4e6cbb4462576e0eefdfa9e16e945b026eeecf7eaadbd12dcb961e132c2a3b148db0be8cdcceb0"
+}
+]

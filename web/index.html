@@ -1,0 +1,2266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Tones</title>
+<meta name="description" content="Send text between two phones as robot beeps, and listen for them.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='7' width='24' height='19' rx='5' fill='%2339c5ff'/%3E%3Ccircle cx='12' cy='16' r='3' fill='%230c1117'/%3E%3Ccircle cx='20' cy='16' r='3' fill='%230c1117'/%3E%3Crect x='15' y='2' width='2' height='5' fill='%2339c5ff'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eef1f4;
+  --panel: #ffffff;
+  --panel-2: #f5f7f9;
+  --ink: #13202b;
+  --muted: #5a6977;
+  --line: #d3dae1;
+  --accent: #0b7fc0;
+  --accent-ink: #ffffff;
+  --led: #12a361;
+  --led-off: #b9c3cc;
+  --warn: #b4410f;
+  --warn-bg: #fff1e8;
+  --scope-bg: #0f1820;
+  --scope-bar: #39c5ff;
+  --scope-band: rgba(57, 197, 255, 0.10);
+  --radius: 14px;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1016;
+    --panel: #131b24;
+    --panel-2: #0f161e;
+    --ink: #e3ecf4;
+    --muted: #8796a6;
+    --line: #243241;
+    --accent: #39c5ff;
+    --accent-ink: #03121b;
+    --led: #3ef08f;
+    --led-off: #2d3b49;
+    --warn: #ff9a62;
+    --warn-bg: #2a1810;
+    --scope-bg: #081017;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1016;
+  --panel: #131b24;
+  --panel-2: #0f161e;
+  --ink: #e3ecf4;
+  --muted: #8796a6;
+  --line: #243241;
+  --accent: #39c5ff;
+  --accent-ink: #03121b;
+  --led: #3ef08f;
+  --led-off: #2d3b49;
+  --warn: #ff9a62;
+  --warn-bg: #2a1810;
+  --scope-bg: #081017;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.45 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+main { max-width: 560px; margin: 0 auto; padding: 16px 16px 40px; }
+header { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; }
+.face { width: 44px; height: 44px; flex: none; }
+.face .eye { fill: var(--bg); transition: fill .15s; }
+body.hearing .face .eye { fill: var(--led); }
+h1 { font: 700 22px/1.1 var(--mono); letter-spacing: .02em; margin: 0; }
+.sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.theme { margin-left: auto; }
+section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+h2 {
+  font: 600 12px/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+h2 .num { color: var(--accent); }
+textarea {
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  font: 16px/1.4 var(--sans);
+  color: var(--ink);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+textarea:focus, button:focus-visible, .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+button {
+  font: 600 16px/1 var(--sans);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 12px 20px;
+  min-height: 44px;
+  cursor: pointer;
+  background: var(--accent);
+  color: var(--accent-ink);
+  touch-action: manipulation;
+}
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: default; }
+button.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
+button.small { font-size: 13px; padding: 8px 12px; min-height: 36px; }
+.stats { font: 12px/1.4 var(--mono); color: var(--muted); margin-top: 8px; min-height: 17px; }
+.stats.bad { color: var(--warn); }
+.status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.led { width: 10px; height: 10px; border-radius: 50%; background: var(--led-off); flex: none; }
+body.hearing .led { background: var(--led); box-shadow: 0 0 8px var(--led); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { body.hearing .led { animation: none; } }
+.notice {
+  display: none;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 14px;
+}
+.notice.show { display: block; }
+.scope { position: relative; margin-top: 12px; }
+canvas {
+  display: block;
+  width: 100%;
+  height: 96px;
+  border-radius: 10px;
+  background: var(--scope-bg);
+}
+.meter { height: 6px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); margin-top: 8px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--led); transition: width .08s linear; }
+.axis { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--muted); margin-top: 4px; }
+ol.msgs { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+ol.msgs li {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--led);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+}
+ol.msgs li.fail { border-left-color: var(--warn); color: var(--muted); }
+ol.msgs li.me { border-left-color: var(--accent); margin-left: 28px; }
+ol.msgs li.me.fail { border-left-color: var(--warn); color: inherit; }
+ol.msgs li.them { margin-right: 28px; }
+ol.msgs .who { font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+ol.msgs .text { font-size: 17px; word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
+ol.msgs .meta { font: 11px/1.4 var(--mono); color: var(--muted); margin-top: 4px; }
+.empty { color: var(--muted); font-size: 14px; margin-top: 14px; }
+.drop {
+  display: block;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+}
+.drop.over { border-color: var(--accent); color: var(--ink); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop b { color: var(--accent); font-weight: 600; }
+footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 18px; }
+.voices { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; border: 0; }
+.voices legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding: 0; }
+.voices label {
+  display: block; position: relative; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  background: var(--panel-2); font-size: 14px; line-height: 1.3;
+}
+.voices input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.voices b { display: block; font: 600 14px/1.2 var(--mono); }
+.voices small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.voices label.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.voices label.focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg class="face" viewBox="0 0 44 44" aria-hidden="true">
+      <rect x="21" y="2" width="2" height="7" rx="1" fill="var(--accent)"/>
+      <circle cx="22" cy="3" r="2.5" fill="var(--accent)"/>
+      <rect x="4" y="9" width="36" height="30" rx="9" fill="var(--accent)"/>
+      <circle class="eye" cx="15.5" cy="22" r="4.2"/>
+      <circle class="eye" cx="28.5" cy="22" r="4.2"/>
+      <rect x="15" y="31" width="14" height="2.4" rx="1.2" fill="var(--bg)"/>
+    </svg>
+    <div>
+      <h1>Robot Tones</h1>
+      <div class="sub" id="subtitle">Text as robot beeps</div>
+    </div>
+    <button class="ghost small theme" id="theme" type="button" aria-label="Change theme">Auto</button>
+  </header>
+
+  <section aria-labelledby="talk-h">
+    <h2 id="talk-h"><span class="num">01</span> Talk</h2>
+    <div class="row" style="margin-top:0">
+      <button id="listen" type="button">Start talking</button>
+      <div class="status"><span class="led" aria-hidden="true"></span><span id="status">Microphone off</span></div>
+    </div>
+    <div class="notice" id="mic-note" role="alert"></div>
+    <p class="sub" style="margin:10px 0 0">Open this page on two phones and press <b>Start talking</b> on both. Each phone listens and sends. When a message arrives, the other phone beeps back "got it". If it only half heard, it beeps "say again, slower", and the sender repeats it in a slower voice.</p>
+    <label for="msg" class="sub" style="display:block;margin:12px 0 6px">Message</label>
+    <textarea id="msg" maxlength="2000" spellcheck="true">Hello, my name is home server.</textarea>
+    <div class="stats" id="stats" aria-live="polite"></div>
+    <fieldset class="voices" id="voices">
+      <legend>First voice to try (it slows down by itself if asked)</legend>
+      <label><input type="radio" name="voice" value="flash"><b>flash</b><small>Fastest. Phones close, quiet.</small></label>
+      <label><input type="radio" name="voice" value="air" checked><b>air</b><small>Made for a room.</small></label>
+      <label><input type="radio" name="voice" value="calm"><b>calm</b><small>Slowest, sturdiest.</small></label>
+      <label><input type="radio" name="voice" value="quick"><b>quick</b><small>Fast. Close up only.</small></label>
+    </fieldset>
+    <div class="row">
+      <button id="beep" type="button">Send</button>
+      <button id="save" class="ghost" type="button">Save WAV</button>
+    </div>
+    <div class="notice" id="send-note" role="status"></div>
+    <div class="scope">
+      <canvas id="scope" aria-label="Live sound spectrum, 500 Hz to 6.5 kHz"></canvas>
+      <div class="axis"><span>0.5 kHz</span><span>tone band</span><span>6.5 kHz</span></div>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    </div>
+    <div class="row">
+      <button id="keep" class="ghost small" type="button" disabled>Save what I heard</button>
+      <span class="stats" id="keep-note" style="margin:0">The last 10 s of sound, as a WAV file to send in if a message fails.</span>
+    </div>
+    <ol class="msgs" id="msgs" aria-live="polite"></ol>
+    <div class="empty" id="empty">The chat shows up here.</div>
+  </section>
+
+  <section aria-labelledby="file-h">
+    <h2 id="file-h"><span class="num">02</span> Load file</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".wav,audio/wav,audio/x-wav,audio/*">
+      Drop a recording here, or <b>pick a file</b>
+    </label>
+    <div class="stats" id="file-stats" aria-live="polite"></div>
+  </section>
+
+  <footer>Both phones need this page. Turn the volume up. Talk one at a time: a phone can't hear while it beeps.</footer>
+</main>
+
+<script>var SQUASH_TABLES = {"WORDS":["the","i","you","to","a","and","is","it","of","that","in","what","we","for","me","my","this","be","on","have","do","not","are","with","your","can","was","just","so","but","no","it's","i'm","all","yes","he","they","like","get","here","at","know","if","go","there","now","ok","okay","how","up","out","good","about","will","one","don't","she","would","come","right","want","see","then","think","hello","hi","please","thanks","thank","well","time","some","from","when","could","his","did","as","or","by","an","her","us","them","our","more","very","back","say","tell","where","need","why","who","which","robot","home","server","going","make","got","let's","really","been","has","had","were","their","him","can't","that's","also","look","much","any","day","today","two","new","way","take","over","than","only","still","sure","something","help","work","into","these","off","down","too","should","give","find","great","because","same","other","first","those","three","let","call","put","things","thing","nice","again","stop","start","done","ready","status","battery","power","light","lights","door","room","turn","set","check","message","test","name","am","morning","night","tonight","tomorrow","yesterday","after","before","last","next","never","always","maybe","lot","little","big","small","long","old","young","high","low","left","open","close","closed","system","online","offline","error","warning","alert","update","running","sensor","temperature","level","full","empty","charging","charged","network","connected","disconnected","signal","sound","music","play","playing","stopped","started","kitchen","bedroom","bathroom","garage","garden","office","living","hall","house","water","coffee","food","dinner","lunch","breakfast","hot","cold","warm","cool","fan","heat","watch","watching","wait","waiting","move","moving","moved","finished","i'll","you're","isn't","didn't","doesn't","i've","there's","what's","he's","she's","we're","they're","wasn't","aren't","couldn't","wouldn't","shouldn't","haven't","i'd","you'll","we'll","won't","man","woman","people","person","child","children","kid","kids","friend","family","mother","father","mum","mom","dad","brother","sister","baby","boy","girl","guy","guys","year","years","week","weeks","month","hour","hours","minute","minutes","second","seconds","evening","afternoon","moment","life","world","school","car","city","country","place","part","case","point","hand","eye","eyes","head","face","fact","group","number","problem","question","answer","idea","story","job","money","book","word","words","side","kind","end","line","mean","means","meant","feel","felt","try","tried","trying","keep","kept","leave","seem","seemed","show","showed","showing","hear","heard","run","ran","believe","hold","bring","brought","happen","happened","write","wrote","written","sit","stand","lose","lost","pay","paid","meet","met","include","continue","learn","change","changed","lead","understand","speak","read","spend","grow","walk","win","offer","remember","love","loved","consider","appear","buy","serve","die","send","sent","expect","build","stay","fall","cut","reach","kill","remain","suggest","raise","pass","sell","require","report","decide","pull","able","bad","best","better","black","blue","certain","clear","different","early","easy","free","hard","human","important","large","late","local","major","national","real","red","social","special","strong","true","white","whole","wrong","green","yellow","own","such","each","every","few","many","most","several","both","everything","nothing","anything","someone","everyone","anyone","somewhere","nowhere","everywhere","often","sometimes","usually","around","away","through","during","without","against","under","between","since","until","while","though","although","yeah","yep","nope","hey","bye","goodbye","sorry","welcome","four","five","six","seven","eight","nine","ten","hundred","thousand","zero","half","mr","mrs","ms","dr","went","goes","gone","came","coming","comes","made","making","makes","said","says","saying","knew","known","thought","looked","looking","took","taken","gave","given","found","told","asked","used","use","using","called","calls","wanted","wants","needs","needed","works","worked","working","gets","getting","fine","ping","pong","beep","boop","bot","bots","machine","computer","phone","laptop","camera","screen","speaker","microphone","mic","tone","tones","code","data","file","files","wifi","internet","backup","disk","memory","cpu","reboot","restart","shutdown","login","password","user","users","admin","service","services","task","tasks","jobs","agent","agents","dashboard","alarm","timer","clock","weather","rain","sun","sunny","cloudy","snow","wind","outside","inside","upstairs","downstairs","front"],"PUNCT":[",",".","?","!","'","\"","-",":",";","(",")","/","%","\n","&","+","=","*","@","#","$","[","]","_","~","<",">","\t","^","|","\\","`","{","}"],"STOPS":".!?","SPACE_AFTER":",.!?;:)]","LETTERS":"abcdefghijklmnopqrstuvwxyz'","TOTAL":1048576,"BITS":32,"CHAR_BITS":[7,11,16,21],"MAIN":{"begin":[604,60747,18126,3625,3625,4833,2719,2416,362,362,3625,3625,4833,181,60,2416,120,1208,1208,4833,362,362,362,362,362,362,362,362,362,362,362,362,362,362,362,362,362,362,362,362,56106,42080,33664,28053,24045,21040,18702,16832,15301,14026,12947,12022,11221,10520,9901,9351,8858,8416,8015,7650,7318,7013,6732,6473,6234,6011,5804,5610,5429,5260,5100,4950,4809,4675,4549,4429,4315,4208,4105,4007,3914,3825,3740,3659,3581,3506,3435,3366,3300,3236,3175,3117,3060,3005,2952,2902,2852,2805,2759,2714,2671,2630,2589,2550,2512,2475,2439,2404,2370,2337,2305,2274,2244,2214,2185,2157,2130,2104,2078,2052,2027,2003,1980,1957,1934,1912,1891,1870,1849,1829,1809,1790,1771,1753,1735,1717,1700,1683,1666,1650,1634,1618,1603,1587,1573,1558,1544,1530,1516,1502,1489,1476,1463,1451,1438,1426,1414,1402,1391,1379,1368,1357,1346,1335,1325,1315,1304,1294,1284,1275,1265,1256,1246,1237,1228,1219,1210,1202,1193,1185,1177,1168,1160,1152,1145,1137,1129,1122,1114,1107,1100,1092,1085,1078,1072,1065,1058,1052,1045,1039,1032,1026,1020,1013,1007,1001,995,990,984,978,972,967,961,956,950,945,940,935,929,924,919,914,909,904,900,895,890,885,881,876,872,867,863,858,854,850,845,841,837,833,829,825,821,817,813,809,805,801,797,793,790,786,782,779,775,772,768,765,761,758,754,751,748,744,741,738,735,731,728,725,722,719,716,713,710,707,704,701,698,695,692,689,687,684,681,678,675,673,670,667,665,662,660,657,654,652,649,647,644,642,640,637,635,632,630,628,625,623,621,618,616,614,612,609,607,605,603,601,599,596,594,592,590,588,586,584,582,580,578,576,574,572,570,568,566,564,562,561,559,557,555,553,551,550,548,546,544,542,541,539,537,536,534,532,530,529,527,526,524,522,521,519,517,516,514,513,511,510,508,506,505,503,502,500,499,497,496,495,493,492,490,489,487,486,485,483,482,480,479,478,476,475,474,472,471,470,468,467,466,464,463,462,461,459,458,457,456,454,453,452,451,450,448,447,446,445,444,442,441,440,439,438,437,436,434,433,432,431,430,429,428,427,426,425,423,422,421,420,419,418,417,416,415,414,413,412,411,410,409,408,407,406,405,404,403,402,401,400,399,398,397,396,396,395,394,393,392,391,390,389,388,387,386,386,385,384,383,382,381,380,379,379,378,377,376,375,374,374,373,372,371,370,369,369,368,367,366,365,365,364,363,362,361,361,360,359,358,358,357,356,355,355,354,353,352,352,351,350,349,349,348,347,347,346,345,344,344,343,342,342,341,340,340,339,338,337,337,336,335,335,334,333,333,332,331,331,330,330,329,328,328,327,326,326,325,324,324,323,323,322,321,321,320,320,319,318,318,317,316,316,315,315,314,314,313,312,312,311,311,310,309,309,308,308,307,307,306,306,305,304,304,303,303,302,302,301,301,300,300,299,298,298,297,297,296,296,295,295,294,294,293,293,292,292,291,291,290,290,289,289,288,288,287,287,286,286,285,285,284,284,283,283,282,282,281,281,281,280,280,279],"stop":[534328,29667,8900,1780,1780,2373,1335,1186,178,178,1780,1780,2373,89,29,1186,59,593,593,2373,178,178,178,178,178,178,178,178,178,178,178,178,178,178,178,178,178,178,178,178,27548,20661,16529,13774,11806,10330,9182,8264,7513,6887,6357,5903,5509,5165,4861,4591,4349,4132,3935,3756,3593,3443,3305,3178,3060,2951,2849,2754,2665,2582,2504,2430,2361,2295,2233,2174,2119,2066,2015,1967,1921,1878,1836,1796,1758,1721,1686,1652,1620,1589,1559,1530,1502,1475,1449,1424,1400,1377,1354,1332,1311,1291,1271,1252,1233,1215,1197,1180,1164,1147,1132,1116,1101,1087,1073,1059,1046,1033,1020,1007,995,983,972,960,949,939,928,918,908,898,888,879,869,860,852,843,834,826,818,810,802,794,787,779,772,765,758,751,744,737,731,724,718,712,706,700,694,688,683,677,671,666,661,655,650,645,640,635,630,626,621,616,612,607,603,598,594,590,586,582,577,573,569,566,562,558,554,550,547,543,540,536,533,529,526,523,519,516,513,510,507,503,500,497,494,491,489,486,483,480,477,474,472,469,466,464,461,459,456,454,451,449,446,444,441,439,437,434,432,430,428,426,423,421,419,417,415,413,411,409,407,405,403,401,399,397,395,393,391,389,388,386,384,382,380,379,377,375,373,372,370,368,367,365,364,362,360,359,357,356,354,353,351,350,348,347,345,344,342,341,340,338,337,335,334,333,331,330,329,327,326,325,324,322,321,320,319,317,316,315,314,313,311,310,309,308,307,306,304,303,302,301,300,299,298,297,296,295,294,293,292,291,289,288,287,286,285,284,284,283,282,281,280,279,278,277,276,275,274,273,272,271,270,270,269,268,267,266,265,264,264,263,262,261,260,259,259,258,257,256,255,255,254,253,252,251,251,250,249,248,248,247,246,245,245,244,243,243,242,241,240,240,239,238,238,237,236,236,235,234,234,233,232,232,231,230,230,229,228,228,227,227,226,225,225,224,223,223,222,222,221,220,220,219,219,218,218,217,216,216,215,215,214,214,213,213,212,211,211,210,210,209,209,208,208,207,207,206,206,205,205,204,204,203,203,202,202,201,201,200,200,199,199,198,198,197,197,196,196,195,195,194,194,194,193,193,192,192,191,191,190,190,189,189,189,188,188,187,187,186,186,186,185,185,184,184,184,183,183,182,182,182,181,181,180,180,180,179,179,178,178,178,177,177,176,176,176,175,175,175,174,174,173,173,173,172,172,172,171,171,171,170,170,170,169,169,169,168,168,167,167,167,166,166,166,165,165,165,164,164,164,163,163,163,163,162,162,162,161,161,161,160,160,160,159,159,159,158,158,158,158,157,157,157,156,156,156,155,155,155,155,154,154,154,153,153,153,153,152,152,152,151,151,151,151,150,150,150,149,149,149,149,148,148,148,148,147,147,147,147,146,146,146,146,145,145,145,144,144,144,144,143,143,143,143,142,142,142,142,142,141,141,141,141,140,140,140,140,139,139,139,139,138,138,138,138,137,137,137,137],"mid":[10754,54089,16131,3226,3226,4301,48393,43016,6452,6452,3226,3226,4301,3226,1075,2150,2150,1075,1075,4301,322,322,322,322,322,322,322,322,322,322,322,322,322,322,322,322,322,322,322,322,49929,37447,29957,24964,21398,18723,16643,14978,13617,12482,11522,10699,9985,9361,8811,8321,7883,7489,7132,6808,6512,6241,5991,5761,5547,5349,5165,4992,4831,4680,4539,4405,4279,4160,4048,3941,3840,3744,3653,3566,3483,3404,3328,3256,3186,3120,3056,2995,2937,2880,2826,2773,2723,2674,2627,2582,2538,2496,2455,2415,2377,2340,2304,2269,2235,2202,2170,2139,2109,2080,2051,2024,1997,1970,1945,1920,1896,1872,1849,1826,1804,1783,1762,1741,1721,1702,1683,1664,1646,1628,1610,1593,1576,1560,1544,1528,1513,1497,1483,1468,1454,1440,1426,1413,1399,1386,1374,1361,1349,1337,1325,1313,1302,1291,1280,1269,1258,1248,1237,1227,1217,1207,1198,1188,1179,1170,1161,1152,1143,1134,1126,1117,1109,1101,1093,1085,1077,1069,1062,1054,1047,1040,1033,1025,1018,1012,1005,998,991,985,979,972,966,960,954,948,942,936,930,924,918,913,907,902,896,891,886,881,875,870,865,860,855,851,846,841,836,832,827,823,818,814,809,805,801,796,792,788,784,780,776,772,768,764,760,756,752,748,745,741,737,734,730,727,723,720,716,713,709,706,703,699,696,693,690,687,683,680,677,674,671,668,665,662,659,656,654,651,648,645,642,640,637,634,632,629,626,624,621,618,616,613,611,608,606,603,601,599,596,594,592,589,587,585,582,580,578,576,573,571,569,567,565,563,561,558,556,554,552,550,548,546,544,542,540,538,536,534,533,531,529,527,525,523,521,520,518,516,514,512,511,509,507,506,504,502,500,499,497,495,494,492,491,489,487,486,484,483,481,480,478,477,475,474,472,471,469,468,466,465,463,462,460,459,458,456,455,453,452,451,449,448,447,445,444,443,441,440,439,437,436,435,434,432,431,430,429,427,426,425,424,423,421,420,419,418,417,416,414,413,412,411,410,409,408,407,405,404,403,402,401,400,399,398,397,396,395,394,393,392,391,390,389,388,387,386,385,384,383,382,381,380,379,378,377,376,375,374,373,372,371,370,369,368,368,367,366,365,364,363,362,361,360,360,359,358,357,356,355,354,354,353,352,351,350,349,349,348,347,346,345,345,344,343,342,341,341,340,339,338,338,337,336,335,335,334,333,332,332,331,330,329,329,328,327,327,326,325,324,324,323,322,322,321,320,320,319,318,318,317,316,316,315,314,314,313,312,312,311,310,310,309,308,308,307,306,306,305,305,304,303,303,302,301,301,300,300,299,298,298,297,297,296,296,295,294,294,293,293,292,291,291,290,290,289,289,288,288,287,286,286,285,285,284,284,283,283,282,282,281,281,280,279,279,278,278,277,277,276,276,275,275,274,274,273,273,272,272,271,271,270,270,269,269,268,268,267,267,267,266,266,265,265,264,264,263,263,262,262,261,261,260,260,260,259,259,258,258,257,257,256,256,256,255,255,254,254,253,253,253,252,252,251,251,250,250,250,249,249,248]},"CASE":{"start":[104857,891291,31457,20971],"mid":[943720,73400,20971,10485]},"UPBIT":[734004,314572],"SPELLT":[[1266,16463,46856,46856,1266,11397,31659,6331,62053,6331,41791,117774,31659,153249,1266,21528,1266,132971,77250,102578,6331,21528,6331,1266,77250,1266,1266,21528],[121362,4854,4854,4854,257305,4854,4854,4854,24272,4854,4854,82526,4854,4854,199035,4854,4854,82526,24272,4854,63108,4854,4854,4854,82526,4854,4854,24272],[135591,3013,3013,3013,99433,3013,3013,219969,51223,3013,63276,75328,3013,3013,219959,15065,3013,27118,3013,51223,15065,3013,3013,3013,3013,3013,3013,27118],[59392,10240,2048,2048,116736,2048,2048,2048,59392,2048,2048,2048,10240,34816,67584,2048,2048,34816,34816,2048,10240,2048,2048,2048,18432,2048,2048,559104],[81540,3369,24934,73454,51889,6065,673,673,6065,673,6065,30325,30325,86932,6065,14151,3369,154321,51889,38411,673,27629,11456,6065,16847,673,14151,299894],[138221,4766,4766,4766,138221,119156,4766,4766,176359,4766,4766,23831,4766,4766,100091,4766,4766,81026,4766,81026,23831,4766,4766,4766,4766,4766,4766,81026],[60494,2880,2880,2880,141154,2880,14403,141154,60494,2880,2880,2880,2880,14403,83540,2880,2880,48971,14403,2880,25926,2880,2880,2880,2880,2880,2880,394674],[163840,9637,1927,1927,271796,1927,1927,1927,148419,1927,1927,1927,1927,1927,179260,1927,1927,25057,1927,63608,25057,1927,1927,1927,9637,1927,1927,117579],[14385,1598,52748,78323,27173,27173,59142,1598,1598,1598,7992,71929,33567,378843,14385,1598,1598,39960,59142,84717,1598,27173,1598,7992,1598,1598,27173,20779],[23831,23831,23831,23831,23831,23831,23831,23831,23831,23831,23831,23831,23831,23831,309814,23831,23831,23831,23831,23831,119156,23831,23831,23831,23831,23831,23831,23831],[24730,4946,4946,4946,222575,24730,4946,4946,163221,4946,4946,4946,4946,64299,4946,4946,4946,4946,84083,4946,24730,4946,4946,4946,4946,4946,4946,341288],[66891,1807,9039,103049,139207,9039,1807,1807,74123,1807,9039,160902,1807,1807,131975,9039,1807,1807,16271,16271,23502,1807,9039,1807,37965,1807,1807,211541],[146248,24834,2759,2759,300788,2759,2759,2759,80022,2759,2759,2759,2759,2759,146248,46909,2759,24834,13797,2759,35872,2759,2759,2759,13797,2759,2759,168324],[20074,1180,15350,95647,142880,1180,171220,1180,43690,1180,15350,10627,1180,24797,48413,1180,1180,1180,34244,90923,20074,1180,1180,1180,24797,1180,57860,218470],[5530,18803,14379,23227,9954,32076,5530,1106,9954,1106,32076,32076,85169,147122,80744,36501,1106,107291,27652,63047,142685,27652,80744,1106,5530,1106,1106,54198],[87381,4161,4161,20805,237181,4161,4161,37449,20805,4161,4161,87381,4161,4161,87381,70737,4161,20805,20805,54093,70737,4161,4161,4161,4161,4161,4161,170601],[29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,29127,262147,29127,29127,29127,29127,29127,29127,29127],[40223,1387,1387,45771,217759,1387,18031,1387,40223,1387,29127,18031,12483,34675,112347,1387,1387,18031,51319,45771,18031,23579,1387,1387,67963,1387,1387,239955],[40653,1401,18223,1401,169622,1401,1401,57475,63082,1401,23831,1401,7009,23831,68690,23831,1401,1401,18223,158407,35045,1401,12616,1401,12616,1401,1401,298610],[76068,1170,15213,5851,127561,1170,1170,183734,47981,1170,1170,5851,1170,1170,66706,1170,1170,29257,29257,24576,15213,1170,15213,1170,10532,1170,19894,361629],[13943,2788,25098,25098,47409,2788,69719,2788,25098,2788,2788,92029,36253,158978,2788,58564,2788,103184,147804,125494,2788,2788,2788,2788,36253,2788,25098,25098],[7084,7084,7084,7084,743948,7084,7084,7084,120444,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084,7084],[185221,2849,2849,2849,162415,2849,2849,151017,82632,2849,2849,2849,2849,59837,162415,2849,2849,48439,2849,2849,2849,2849,2849,2849,2849,2849,2849,139620],[26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,131082,26214,26214,26214,131072,26214,26214,26214,26214,26214,26214,26214,131072],[3360,16804,3360,3360,151236,3360,3360,3360,43690,3360,3360,3360,3360,3360,97463,3360,3360,3360,57133,30247,3360,3360,16804,3360,3360,3360,16804,554555],[32768,32768,32768,32768,163840,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768],[7489,7489,7489,37449,7489,7489,7489,7489,7489,7489,7489,97367,37449,7489,7489,7489,7489,97367,217205,367021,7489,37449,7489,7489,7489,7489,7489,7489],[54005,59190,67831,36723,26354,43636,38452,59190,29811,5616,17713,54005,67831,33267,36723,33267,2160,34995,117959,85113,22898,2160,95482,432,21170,2160,432,1]],"DIGIT1":[104863,104857,104857,104857,104857,104857,104857,104857,104857,104857],"DIGITN":[74898,74898,74898,74898,74898,74898,74898,74898,74898,74898,299596],"CHAR_CLASS":[262144,174762,349526,262144],"UNIFORM":{"1":[524288,524288],"2":[262144,262144,262144,262144],"3":[131072,131072,131072,131072,131072,131072,131072,131072],"4":[65536,65536,65536,65536,65536,65536,65536,65536,65536,65536,65536,65536,65536,65536,65536,65536],"5":[32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768,32768],"6":[16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384,16384],"7":[8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192,8192],"8":[4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096,4096]},"TOKENS":{"END":0,"SPELL":1,"NUMBER":2,"CHAR":3,"SPACE":4,"GLUE":5,"P0":6,"W0":40}};</script>
+<script>/* Robot Tones codec: the "fast voice" protocol from ../fastones.py and
+ * ../squash.py, in plain JavaScript that runs in node and in the browser.
+ *
+ *   squash(text) -> {flag, data}        unsquash(flag, data) -> text
+ *   encode(text, fs, voice) -> Float32Array of samples
+ *   new Listener(fs, {voice, onMessage}).push(samples)   streaming decoder
+ *   decodeSamples(samples, fs, voice) -> [results]        whole recording
+ *   readWav(bytes) -> {fs, x}           writeWav(x, fs) -> Uint8Array
+ *
+ * The Python files are the spec. Function names follow them where they can.
+ */
+(function (root, factory) {
+  var T = typeof SQUASH_TABLES !== "undefined" ? SQUASH_TABLES
+    : (typeof require === "function" ? require("./tables.json") : null);
+  var api = factory(T);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.RobotCodec = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (T) {
+  "use strict";
+  if (!T) throw new Error("squash tables missing");
+
+  // ------------------------------------------------------------ helpers
+
+  /** Python's round(): halves go to the even neighbour. */
+  function pyRound(x) {
+    var f = Math.floor(x), d = x - f;
+    if (d > 0.5) return f + 1;
+    if (d < 0.5) return f;
+    return f % 2 === 0 ? f : f + 1;
+  }
+
+  function utf8(text) { return new TextEncoder().encode(text); }
+
+  function fromUtf8(bytes) {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  }
+
+  function cumOf(freq) {
+    var c = new Array(freq.length + 1);
+    c[0] = 0;
+    for (var i = 0; i < freq.length; i++) c[i + 1] = c[i] + freq[i];
+    return c;
+  }
+
+  // ------------------------------------------------------------ squash
+
+  var TOTAL = T.TOTAL;
+  var WORDS = T.WORDS;
+  var WORD_ID = new Map();
+  WORDS.forEach(function (w, i) { WORD_ID.set(w, i); });
+  var PUNCT = T.PUNCT;
+  var PUNCT_ID = new Map();
+  PUNCT.forEach(function (p, i) { PUNCT_ID.set(p, i); });
+  var STOPS = T.STOPS, SPACE_AFTER = T.SPACE_AFTER, LETTERS = T.LETTERS;
+  var L_END = LETTERS.length;
+  var TK = T.TOKENS;
+  var END = TK.END, SPELL = TK.SPELL, NUMBER = TK.NUMBER, CHAR = TK.CHAR,
+    SPACE = TK.SPACE, GLUE = TK.GLUE, P0 = TK.P0, W0 = TK.W0;
+  var MAIN = { begin: cumOf(T.MAIN.begin), stop: cumOf(T.MAIN.stop), mid: cumOf(T.MAIN.mid) };
+  var CASE = { start: cumOf(T.CASE.start), mid: cumOf(T.CASE.mid) };
+  var AS_IS = 0, CAP = 1, UPPER = 2, MIXED = 3;
+  var UPBIT = cumOf(T.UPBIT);
+  var SPELLT = T.SPELLT.map(cumOf);
+  var DIGIT1 = cumOf(T.DIGIT1), DIGITN = cumOf(T.DIGITN);
+  var CHAR_CLASS = cumOf(T.CHAR_CLASS), CHAR_BITS = T.CHAR_BITS;
+  var UNIFORM = {};
+  Object.keys(T.UNIFORM).forEach(function (k) { UNIFORM[k] = cumOf(T.UNIFORM[k]); });
+
+  // 32-bit arithmetic coder. Products stay below 2**53, so plain numbers
+  // are exact; no bit operators (they would cut to 32-bit signed).
+  var FULL = Math.pow(2, T.BITS) - 1, HALF = Math.pow(2, T.BITS - 1),
+    QUARTER = Math.pow(2, T.BITS - 2);
+
+  function Enc() { this.low = 0; this.high = FULL; this.pending = 0; this.out = []; }
+  Enc.prototype._bit = function (b) {
+    this.out.push(b);
+    for (var i = 0; i < this.pending; i++) this.out.push(1 - b);
+    this.pending = 0;
+  };
+  Enc.prototype.put = function (cum, sym) {
+    var lo = cum[sym], hi = cum[sym + 1];
+    if (!(hi > lo)) throw new Error("symbol has no room in this table");
+    var r = this.high - this.low + 1;
+    this.high = this.low + Math.floor(r * hi / TOTAL) - 1;
+    this.low = this.low + Math.floor(r * lo / TOTAL);
+    for (;;) {
+      if (this.high < HALF) this._bit(0);
+      else if (this.low >= HALF) { this._bit(1); this.low -= HALF; this.high -= HALF; }
+      else if (this.low >= QUARTER && this.high < 3 * QUARTER) {
+        this.pending += 1; this.low -= QUARTER; this.high -= QUARTER;
+      } else break;
+      this.low = 2 * this.low; this.high = 2 * this.high + 1;
+    }
+  };
+  Enc.prototype.bits = function (value, n) {
+    while (n > 0) {
+      var k = Math.min(8, n);
+      n -= k;
+      this.put(UNIFORM[k], Math.floor(value / Math.pow(2, n)) % Math.pow(2, k));
+    }
+  };
+  Enc.prototype.finish = function () {
+    this.pending += 1;
+    this._bit(this.low < QUARTER ? 0 : 1);
+    var out = this.out;
+    while (out.length && out[out.length - 1] === 0) out.pop();
+    while (out.length % 8) out.push(0);
+    var bytes = new Uint8Array(out.length / 8);
+    for (var i = 0; i < bytes.length; i++) {
+      var v = 0;
+      for (var j = 0; j < 8; j++) v = (v << 1) | out[8 * i + j];
+      bytes[i] = v;
+    }
+    return bytes;
+  };
+
+  function Dec(data) {
+    this.bitsIn = [];
+    for (var i = 0; i < data.length; i++)
+      for (var j = 7; j >= 0; j--) this.bitsIn.push((data[i] >> j) & 1);
+    this.pos = 0; this.low = 0; this.high = FULL; this.value = 0;
+    for (var k = 0; k < T.BITS; k++) this.value = 2 * this.value + this._next();
+  }
+  Dec.prototype._next = function () {
+    var b = this.pos < this.bitsIn.length ? this.bitsIn[this.pos] : 0;
+    this.pos += 1;
+    return b;
+  };
+  Dec.prototype.get = function (cum) {
+    var r = this.high - this.low + 1;
+    var a = (this.value - this.low + 1) * TOTAL - 1;
+    var target = Math.floor(a / r);            // then make it exact
+    while (target * r > a) target--;
+    while ((target + 1) * r <= a) target++;
+    var loI = 0, hiI = cum.length - 1;
+    while (hiI - loI > 1) {
+      var mid = (loI + hiI) >> 1;
+      if (cum[mid] <= target) loI = mid; else hiI = mid;
+    }
+    var sym = loI, lo = cum[sym], hi = cum[sym + 1];
+    this.high = this.low + Math.floor(r * hi / TOTAL) - 1;
+    this.low = this.low + Math.floor(r * lo / TOTAL);
+    for (;;) {
+      if (this.high < HALF) { /* nothing */ }
+      else if (this.low >= HALF) { this.low -= HALF; this.high -= HALF; this.value -= HALF; }
+      else if (this.low >= QUARTER && this.high < 3 * QUARTER) {
+        this.low -= QUARTER; this.high -= QUARTER; this.value -= QUARTER;
+      } else break;
+      this.low = 2 * this.low; this.high = 2 * this.high + 1;
+      this.value = 2 * this.value + this._next();
+    }
+    return sym;
+  };
+  Dec.prototype.bits = function (n) {
+    var v = 0;
+    while (n > 0) {
+      var k = Math.min(8, n);
+      n -= k;
+      v = v * Math.pow(2, k) + this.get(UNIFORM[k]);
+    }
+    return v;
+  };
+  Dec.prototype.overrun = function () { return this.pos > this.bitsIn.length + 2 * T.BITS; };
+
+  function isAlpha(ch) { return ch.length === 1 && /[A-Za-z]/.test(ch); }
+  function isDigit(ch) { return ch.length === 1 && ch >= "0" && ch <= "9"; }
+
+  /** Split text into [kind, value, spacesBefore] pieces, like squash._pieces. */
+  function pieces(text) {
+    var cs = Array.from(text), out = [], i = 0, n = cs.length, spaces = 0;
+    while (i < n) {
+      var ch = cs[i];
+      if (ch === " ") { spaces += 1; i += 1; continue; }
+      var j = i;
+      if (isAlpha(ch)) {
+        while (j < n && (isAlpha(cs[j]) || cs[j] === "'")) j++;
+        while (cs[j - 1] === "'") j--;
+        out.push(["w", cs.slice(i, j).join(""), spaces]);
+      } else if (isDigit(ch)) {
+        while (j < n && isDigit(cs[j])) j++;
+        out.push(["n", cs.slice(i, j).join(""), spaces]);
+      } else {
+        j = i + 1;
+        out.push([PUNCT_ID.has(ch) ? "p" : "c", ch, spaces]);
+      }
+      spaces = 0;
+      i = j;
+    }
+    if (spaces) out.push(["e", "", spaces]);
+    return out;
+  }
+
+  function applyCase(stored, c) {
+    if (c === AS_IS) return stored === "i" ? "I" : stored;
+    if (c === CAP) return stored.slice(0, 1).toUpperCase() + stored.slice(1);
+    return stored.toUpperCase();
+  }
+
+  function putCase(enc, word, stored, start) {
+    var table = CASE[start ? "start" : "mid"];
+    var options = [AS_IS, CAP, UPPER].filter(function (c) { return applyCase(stored, c) === word; });
+    if (options.length) {
+      var best = options[0];
+      options.forEach(function (c) {       // first one wins a tie, like max()
+        if (table[c + 1] - table[c] > table[best + 1] - table[best]) best = c;
+      });
+      enc.put(table, best);
+      return false;
+    }
+    enc.put(table, MIXED);
+    return true;
+  }
+
+  function putUpbits(enc, word) {
+    for (var i = 0; i < word.length; i++) {
+      var ch = word[i];
+      enc.put(UPBIT, ch !== ch.toLowerCase() ? 1 : 0);
+    }
+  }
+
+  function getCase(dec, stored, start) {
+    var c = dec.get(CASE[start ? "start" : "mid"]);
+    if (c !== MIXED) return applyCase(stored, c);
+    var s = "";
+    for (var i = 0; i < stored.length; i++) s += dec.get(UPBIT) ? stored[i].toUpperCase() : stored[i];
+    return s;
+  }
+
+  function pack(text) {
+    var enc = new Enc(), prev = "o", ctx = "begin";
+    var ps = pieces(text);
+    for (var p = 0; p < ps.length; p++) {
+      var kind = ps[p][0], val = ps[p][1], spaces = ps[p][2];
+      var wordLike = kind === "w" || kind === "n";
+      var auto = wordLike && (prev === "w" || prev === "a");
+      var need = spaces - (auto ? 1 : 0);
+      if (need < 0) { enc.put(MAIN[ctx], GLUE); need = 0; }
+      for (var s = 0; s < need; s++) enc.put(MAIN[ctx], SPACE);
+      if (kind === "e") break;
+      var start = ctx !== "mid";
+      if (kind === "w") {
+        var low = val.toLowerCase();
+        if (WORD_ID.has(low)) {
+          enc.put(MAIN[ctx], W0 + WORD_ID.get(low));
+          if (putCase(enc, val, low, start)) putUpbits(enc, val);
+        } else {
+          enc.put(MAIN[ctx], SPELL);
+          var mixed = putCase(enc, val, low, start);
+          var prevL = L_END;
+          for (var c = 0; c < low.length; c++) {
+            var li = LETTERS.indexOf(low[c]);
+            enc.put(SPELLT[prevL], li);
+            prevL = li;
+          }
+          enc.put(SPELLT[prevL], L_END);
+          if (mixed) putUpbits(enc, val);
+        }
+        prev = "w"; ctx = "mid";
+      } else if (kind === "n") {
+        enc.put(MAIN[ctx], NUMBER);
+        enc.put(DIGIT1, +val[0]);
+        for (var d = 1; d < val.length; d++) enc.put(DIGITN, +val[d]);
+        enc.put(DIGITN, 10);
+        prev = "w"; ctx = "mid";
+      } else if (kind === "p") {
+        enc.put(MAIN[ctx], P0 + PUNCT_ID.get(val));
+        prev = SPACE_AFTER.indexOf(val) >= 0 ? "a" : "o";
+        if (STOPS.indexOf(val) >= 0 || val === "\n") ctx = "stop";
+        else if (ctx === "begin" && "\"'(".indexOf(val) >= 0) { /* stay */ }
+        else ctx = "mid";
+      } else {
+        enc.put(MAIN[ctx], CHAR);
+        var cp = val.codePointAt(0);
+        var cls = 0;
+        while (cp >= Math.pow(2, CHAR_BITS[cls])) cls++;
+        enc.put(CHAR_CLASS, cls);
+        enc.bits(cp, CHAR_BITS[cls]);
+        prev = "o"; ctx = "mid";
+      }
+    }
+    enc.put(MAIN[ctx], END);
+    return enc.finish();
+  }
+
+  function unpack(data, maxChars) {
+    maxChars = maxChars || 20000;
+    var dec = new Dec(data), out = [], prev = "o", ctx = "begin";
+    for (;;) {
+      if (dec.overrun() || out.length > maxChars) throw new Error("not squashed text");
+      var tok = dec.get(MAIN[ctx]);
+      if (tok === END) break;
+      if (tok === GLUE) { prev = "o"; continue; }
+      if (tok === SPACE) { out.push(" "); continue; }
+      var start = ctx !== "mid";
+      if (tok >= W0 || tok === SPELL || tok === NUMBER) {
+        if (prev === "w" || prev === "a") out.push(" ");
+        if (tok >= W0) out.push(getCase(dec, WORDS[tok - W0], start));
+        else if (tok === SPELL) {
+          var cs = dec.get(CASE[start ? "start" : "mid"]);
+          var letters = [], prevL = L_END;
+          for (;;) {
+            var i = dec.get(SPELLT[prevL]);
+            if (i === L_END) break;
+            letters.push(LETTERS[i]);
+            prevL = i;
+            if (dec.overrun() || letters.length > maxChars) throw new Error("not squashed text");
+          }
+          var low = letters.join("");
+          if (cs === MIXED) {
+            var s = "";
+            for (var k = 0; k < low.length; k++) s += dec.get(UPBIT) ? low[k].toUpperCase() : low[k];
+            out.push(s);
+          } else out.push(applyCase(low, cs));
+        } else {
+          var digits = [String(dec.get(DIGIT1))];
+          for (;;) {
+            var d = dec.get(DIGITN);
+            if (d === 10) break;
+            digits.push(String(d));
+            if (dec.overrun() || digits.length > maxChars) throw new Error("not squashed text");
+          }
+          out.push(digits.join(""));
+        }
+        prev = "w"; ctx = "mid";
+      } else if (tok >= P0) {
+        var val = PUNCT[tok - P0];
+        out.push(val);
+        prev = SPACE_AFTER.indexOf(val) >= 0 ? "a" : "o";
+        if (STOPS.indexOf(val) >= 0 || val === "\n") ctx = "stop";
+        else if (ctx === "begin" && "\"'(".indexOf(val) >= 0) { /* stay */ }
+        else ctx = "mid";
+      } else {                                  // CHAR
+        var cls = dec.get(CHAR_CLASS);
+        var cp = dec.bits(CHAR_BITS[cls]);
+        if (cp > 0x10FFFF) throw new Error("not squashed text");
+        out.push(String.fromCodePoint(cp));
+        prev = "o"; ctx = "mid";
+      }
+    }
+    return out.join("");
+  }
+
+  function squash(text) {
+    var raw = utf8(text);
+    try {
+      var packed = pack(text);
+      if (unpack(packed) === text && packed.length < raw.length) return { flag: 1, data: packed };
+    } catch (e) { /* fall through to plain UTF-8 */ }
+    return { flag: 0, data: raw };
+  }
+
+  function unsquash(flag, data) { return flag ? unpack(data) : fromUtf8(data); }
+
+  // ------------------------------------------------------------ checks
+
+  function crc8(data) {
+    var crc = 0xFF;
+    for (var i = 0; i < data.length; i++) {
+      crc ^= data[i];
+      for (var k = 0; k < 8; k++) crc = crc & 0x80 ? ((crc << 1) ^ 0x07) & 0xFF : (crc << 1) & 0xFF;
+    }
+    return crc;
+  }
+
+  function crc16(data) {                       // CRC-16/CCITT-FALSE
+    var crc = 0xFFFF;
+    for (var i = 0; i < data.length; i++) {
+      crc ^= data[i] << 8;
+      for (var k = 0; k < 8; k++) {
+        crc = crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1;
+        crc &= 0xFFFF;
+      }
+    }
+    return crc;
+  }
+
+  // ------------------------------------------------------- Reed-Solomon
+  // A straight port of the parts of reedsolo (fcr 0, generator 2) we use.
+
+  function Field(prim, cExp) {
+    var charac = Math.pow(2, cExp) - 1;
+    this.charac = charac;
+    this.exp = new Int32Array(charac * 2);
+    this.log = new Int32Array(charac + 1);
+    var x = 1;
+    for (var i = 0; i < charac; i++) {
+      this.exp[i] = x;
+      this.log[x] = i;
+      // x * 2 without tables
+      x <<= 1;
+      if (x & (charac + 1)) x ^= prim;
+    }
+    for (var j = charac; j < charac * 2; j++) this.exp[j] = this.exp[j - charac];
+  }
+  Field.prototype.mul = function (x, y) {
+    if (x === 0 || y === 0) return 0;
+    return this.exp[(this.log[x] + this.log[y]) % this.charac];
+  };
+  Field.prototype.div = function (x, y) {
+    if (y === 0) throw new Error("divide by zero");
+    if (x === 0) return 0;
+    return this.exp[(this.log[x] + this.charac - this.log[y]) % this.charac];
+  };
+  Field.prototype.pow = function (x, p) {
+    var m = this.charac;
+    return this.exp[(((this.log[x] * p) % m) + m) % m];
+  };
+  Field.prototype.inverse = function (x) { return this.exp[this.charac - this.log[x]]; };
+  Field.prototype.polyScale = function (p, x) { var f = this; return p.map(function (v) { return f.mul(v, x); }); };
+  Field.prototype.polyAdd = function (p, q) {
+    var n = Math.max(p.length, q.length), r = new Array(n).fill(0), i;
+    for (i = 0; i < p.length; i++) r[i + n - p.length] = p[i];
+    for (i = 0; i < q.length; i++) r[i + n - q.length] ^= q[i];
+    return r;
+  };
+  Field.prototype.polyMul = function (p, q) {
+    var r = new Array(p.length + q.length - 1).fill(0);
+    for (var j = 0; j < q.length; j++)
+      for (var i = 0; i < p.length; i++) r[i + j] ^= this.mul(p[i], q[j]);
+    return r;
+  };
+  Field.prototype.polyEval = function (poly, x) {
+    var y = poly[0];
+    for (var i = 1; i < poly.length; i++) y = this.mul(y, x) ^ poly[i];
+    return y;
+  };
+
+  function RSError(msg) { var e = new Error(msg); e.rs = true; return e; }
+
+  function RSCodec(nsym, cExp) {
+    cExp = cExp || 8;
+    this.field = new Field(cExp === 8 ? 0x11d : 19, cExp);   // 19 = reedsolo's pick for GF(16)
+    this.nsym = nsym;
+    this.nsize = Math.pow(2, cExp) - 1;
+    var g = [1];
+    for (var i = 0; i < nsym; i++) g = this.field.polyMul(g, [1, this.field.pow(2, i)]);
+    this.gen = g;
+  }
+  RSCodec.prototype._encodeChunk = function (msg) {
+    var F = this.field, gen = this.gen, out = msg.concat(new Array(gen.length - 1).fill(0));
+    for (var i = 0; i < msg.length; i++) {
+      var coef = out[i];
+      if (coef !== 0) {                         // exactly as reedsolo: log tables
+        var lc = F.log[coef];
+        for (var j = 1; j < gen.length; j++) out[i + j] ^= F.exp[lc + F.log[gen[j]]];
+      }
+    }
+    for (var k = 0; k < msg.length; k++) out[k] = msg[k];
+    return out;
+  };
+  RSCodec.prototype.encode = function (data) {
+    data = Array.from(data);
+    var out = [], step = this.nsize - this.nsym;
+    for (var i = 0; i < data.length; i += step) out = out.concat(this._encodeChunk(data.slice(i, i + step)));
+    return out;
+  };
+  RSCodec.prototype._syndromes = function (msg) {
+    var s = [0];
+    for (var i = 0; i < this.nsym; i++) s.push(this.field.polyEval(msg, this.field.pow(2, i)));
+    return s;
+  };
+  RSCodec.prototype._correctChunk = function (msgIn) {
+    var F = this.field, nsym = this.nsym, msg = msgIn.slice(), n = msg.length;
+    var synd = this._syndromes(msg);
+    if (Math.max.apply(null, synd) === 0) return { msg: msg.slice(0, n - nsym), fixed: 0 };
+    // Berlekamp-Massey on synd[1:]
+    var fs = synd.slice(1), errLoc = [1], oldLoc = [1];
+    for (var i = 0; i < nsym; i++) {
+      var delta = fs[i];
+      for (var j = 1; j < errLoc.length; j++) {
+        var si = i - j < 0 ? fs.length + (i - j) : i - j;     // Python negative index
+        delta ^= F.mul(errLoc[errLoc.length - 1 - j], fs[si]);
+      }
+      oldLoc = oldLoc.concat([0]);
+      if (delta !== 0) {
+        if (oldLoc.length > errLoc.length) {
+          var newLoc = F.polyScale(oldLoc, delta);
+          oldLoc = F.polyScale(errLoc, F.inverse(delta));
+          errLoc = newLoc;
+        }
+        errLoc = F.polyAdd(errLoc, F.polyScale(oldLoc, delta));
+      }
+    }
+    while (errLoc.length && errLoc[0] === 0) errLoc.shift();
+    var errs = errLoc.length - 1;
+    if (errs * 2 > nsym) throw RSError("Too many errors to correct");
+    // Chien search
+    var rev = errLoc.slice().reverse(), errPos = [];
+    for (var k = 0; k < n; k++) if (F.polyEval(rev, F.pow(2, k)) === 0) errPos.push(n - 1 - k);
+    if (errPos.length !== errs) throw RSError("Could not locate error");
+    // Forney
+    var coefPos = errPos.map(function (p) { return n - 1 - p; });
+    var eLoc = [1];
+    coefPos.forEach(function (c) { eLoc = F.polyMul(eLoc, F.polyAdd([1], [F.pow(2, c), 0])); });
+    var prod = F.polyMul(synd.slice().reverse(), eLoc);
+    var errEval = prod.slice(prod.length - eLoc.length).reverse();   // remainder mod x^(len)
+    var X = coefPos.map(function (c) { return F.pow(2, -(F.charac - c)); });
+    var E = new Array(n).fill(0);
+    for (var a = 0; a < X.length; a++) {
+      var xiInv = F.inverse(X[a]), prime = 1;
+      for (var b = 0; b < X.length; b++) if (b !== a) prime = F.mul(prime, 1 ^ F.mul(xiInv, X[b]));
+      if (prime === 0) throw RSError("Forney failed");
+      var y = F.polyEval(errEval.slice().reverse(), xiInv);
+      y = F.mul(F.pow(X[a], 1), y);
+      E[errPos[a]] = F.div(y, prime);
+    }
+    for (var m = 0; m < n; m++) msg[m] ^= E[m];
+    if (Math.max.apply(null, this._syndromes(msg)) > 0) throw RSError("Could not correct message");
+    return { msg: msg.slice(0, n - nsym), fixed: errPos.length };
+  };
+  /** Errors and known-lost bytes together, as reedsolo's rs_correct_msg with
+   * erase_pos: hide the lost bytes from the syndromes, find the errors with
+   * Berlekamp-Massey, then fix errors and lost bytes in one Forney pass. */
+  RSCodec.prototype._correctChunkErased = function (msgIn, erase) {
+    var F = this.field, nsym = this.nsym, msg = msgIn.slice(), n = msg.length, i, j;
+    if (erase.length > nsym) throw RSError("Too many erasures to correct");
+    erase.forEach(function (p) { msg[p] = 0; });
+    var synd = this._syndromes(msg);
+    if (Math.max.apply(null, synd) === 0) return { msg: msg.slice(0, n - nsym), fixed: diff(msg, msgIn) };
+    // Forney syndromes: the syndromes with the lost bytes taken out
+    var fs = synd.slice(1);
+    for (i = 0; i < erase.length; i++) {
+      var x = F.pow(2, n - 1 - erase[i]);
+      for (j = 0; j < fs.length - 1; j++) fs[j] = F.mul(fs[j], x) ^ fs[j + 1];
+    }
+    // Berlekamp-Massey for the errors only
+    var ec = erase.length, errLoc = [1], oldLoc = [1];
+    for (i = 0; i < nsym - ec; i++) {
+      var K = i, delta = fs[K];
+      for (j = 1; j < errLoc.length; j++) {
+        var si = K - j < 0 ? fs.length + (K - j) : K - j;      // Python negative index
+        delta ^= F.mul(errLoc[errLoc.length - 1 - j], fs[si]);
+      }
+      oldLoc = oldLoc.concat([0]);
+      if (delta !== 0) {
+        if (oldLoc.length > errLoc.length) {
+          var newLoc = F.polyScale(oldLoc, delta);
+          oldLoc = F.polyScale(errLoc, F.inverse(delta));
+          errLoc = newLoc;
+        }
+        errLoc = F.polyAdd(errLoc, F.polyScale(oldLoc, delta));
+      }
+    }
+    while (errLoc.length && errLoc[0] === 0) errLoc.shift();
+    var errs = errLoc.length - 1;
+    if ((errs - ec) * 2 + ec > nsym) throw RSError("Too many errors to correct");
+    var rev = errLoc.slice().reverse(), errPos = [];
+    for (var k = 0; k < n; k++) if (F.polyEval(rev, F.pow(2, k)) === 0) errPos.push(n - 1 - k);
+    if (errPos.length !== errs) throw RSError("Could not locate error");
+    msg = this._errata(msg, synd, erase.concat(errPos));
+    if (Math.max.apply(null, this._syndromes(msg)) > 0) throw RSError("Could not correct message");
+    return { msg: msg.slice(0, n - nsym), fixed: diff(msg, msgIn) };
+  };
+  /** Forney: work out and apply the fix at each known wrong position. */
+  RSCodec.prototype._errata = function (msgIn, synd, pos) {
+    var F = this.field, msg = msgIn.slice(), n = msg.length;
+    var coefPos = pos.map(function (p) { return n - 1 - p; });
+    var eLoc = [1];
+    coefPos.forEach(function (c) { eLoc = F.polyMul(eLoc, F.polyAdd([1], [F.pow(2, c), 0])); });
+    var prod = F.polyMul(synd.slice().reverse(), eLoc);
+    var errEval = prod.slice(prod.length - eLoc.length).reverse();
+    var X = coefPos.map(function (c) { return F.pow(2, -(F.charac - c)); });
+    var E = new Array(n).fill(0);
+    for (var a = 0; a < X.length; a++) {
+      var xiInv = F.inverse(X[a]), prime = 1;
+      for (var b = 0; b < X.length; b++) if (b !== a) prime = F.mul(prime, 1 ^ F.mul(xiInv, X[b]));
+      if (prime === 0) throw RSError("Forney failed");
+      var y = F.mul(X[a], F.polyEval(errEval.slice().reverse(), xiInv));
+      E[pos[a]] = F.div(y, prime);
+    }
+    for (var m = 0; m < n; m++) msg[m] ^= E[m];
+    return msg;
+  };
+  function diff(a, b) { var d = 0; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d; }
+
+  /** Returns {data: [...], fixed}; throws (err.rs = true) if it cannot repair.
+   * erase (optional): positions of bytes known to be unreliable. */
+  RSCodec.prototype.decode = function (data, erase) {
+    data = Array.from(data);
+    var out = [], fixed = 0, lost = erase && erase.length ? erase.slice() : null;
+    for (var i = 0; i < data.length; i += this.nsize) {
+      var chunk = data.slice(i, i + this.nsize), r;
+      if (lost) {
+        var size = this.nsize;
+        var mine = lost.filter(function (p) { return p < size; });
+        lost = lost.filter(function (p) { return p >= size; }).map(function (p) { return p - size; });
+        r = mine.length ? this._correctChunkErased(chunk, mine) : this._correctChunk(chunk);
+      } else {
+        r = this._correctChunk(chunk);
+      }
+      out = out.concat(r.msg);
+      fixed += r.fixed;
+    }
+    return { data: out, fixed: fixed };
+  };
+
+  var RS16 = { 2: new RSCodec(2, 4), 4: new RSCodec(4, 4) };
+  var rsCache = {};
+  function rs(nsym) { return rsCache[nsym] || (rsCache[nsym] = new RSCodec(nsym)); }
+
+  function codedLen(nbytes, nsym) {
+    if (nsym === 0) return nbytes;
+    return nbytes + nsym * Math.ceil(nbytes / (255 - nsym));
+  }
+
+  // ------------------------------------------------------------ voices
+
+  var FS = 48000, FADE = 0.005, PEAK = 0.89, F_LO = 1000.0, F_HI = 5000.0;
+  var MARK = 0.050, MARK_GAP = 0.010, PAD = 0.02, SHORT = 32, MAX_LEN = 4095;
+
+  function grid(n, lo, step) { var f = []; for (var i = 0; i < n; i++) f.push(lo + step * i); return f; }
+
+  /** A voice, as fastones.FastVoice. o: {hop, block, hpar, grow, erase}. */
+  function voice(index, name, bits, chord, freqs, tone, gap, fec, o) {
+    o = o || {};
+    var v = { index: index, name: name, bits: bits, chord: chord, freqs: freqs, tone: tone,
+      gap: gap, fec: fec, sym: tone + gap, slotBits: bits * chord, digits: 1 << bits,
+      hop: o.hop || 1, block: !!o.block, hpar: o.hpar || 2, grow: !!o.grow, erase: !!o.erase };
+    // table[(h * digits + d) * chord + b] = which tone plays digit d in band b, tone set h
+    var D = v.digits, C = chord, H = v.hop;
+    v.table = new Int32Array(H * D * C);
+    for (var h = 0; h < H; h++)
+      for (var d = 0; d < D; d++)
+        for (var b = 0; b < C; b++)
+          v.table[(h * D + d) * C + b] = v.block ? b * D * H + d * H + h : (d * C + b) * H + h;
+    if (freqs.length !== H * D * C) throw new Error("voice " + name + " needs " + H * D * C + " tones");
+    return v;
+  }
+
+  // Same order as fastones.VOICES (the index goes into the checksum).
+  // "chime" (index 4) uses bells and is not done here.
+  var VOICES = [
+    voice(0, "sturdy", 5, 2, grid(64, 1000, 62.5), 0.040, 0.005, 4),
+    voice(1, "quick", 4, 4, grid(64, 1000, 62.5), 0.030, 0.005, 4),
+    voice(2, "flash", 4, 4, grid(64, 1000, 75.0), 0.020, 0.004, 2),
+    voice(3, "zip", 3, 8, grid(64, 1000, 75.0), 0.020, 0.004, 2),
+    // made for rooms: 2 tones at once, 3 tone sets taken in turn, long gaps
+    voice(5, "air", 4, 2, grid(96, 1000, 50.0), 0.040, 0.020, 8,
+      { hop: 3, block: true, hpar: 4, grow: true, erase: true }),
+    // air, twice as slow, more repair: the last step of the "say again, slower" ladder
+    voice(6, "calm", 4, 2, grid(96, 1000, 50.0), 0.080, 0.040, 12,
+      { hop: 3, block: true, hpar: 4, grow: true, erase: true }),
+  ];
+  // "say again, slower" steps down this list, one voice at a time
+  var LADDER = ["flash", "air", "calm"];
+  var VOICE = {};
+  VOICES.forEach(function (v) { VOICE[v.name] = v; });
+  function getVoice(name) {
+    var v = VOICE[name || "air"];
+    if (!v) throw new Error("unknown voice " + name);
+    return v;
+  }
+
+  // ------------------------------------------------------------ frame
+
+  function guard(bytes, hpar) {            // bytes -> nibbles + hpar repair nibbles
+    var nib = [];
+    for (var i = 0; i < bytes.length; i++) nib.push(bytes[i] >> 4, bytes[i] & 15);
+    return RS16[hpar].encode(nib);
+  }
+
+  function DecodeError(msg) { var e = new Error(msg); e.decode = true; return e; }
+
+  function unguard(nib, hpar) {
+    var good;
+    try { good = RS16[hpar].decode(nib).data; } catch (e) { throw DecodeError("header unreadable"); }
+    var out = [];
+    for (var i = 0; i < good.length; i += 2) out.push((good[i] << 4) | good[i + 1]);
+    return out;
+  }
+
+  function headerBits(v, nbytes) { return 4 * (2 * nbytes + v.hpar); }
+
+  function fecFor(v, n) {
+    if (v.grow) return Math.min(64, Math.max(v.fec, Math.ceil(2 * n / 5) + v.fec - 8));
+    return n <= SHORT ? v.fec : Math.min(32, Math.max(v.fec, 2 * Math.ceil(n / 32)));
+  }
+
+  /** Retries: treat the 2, 4, ... least clear bytes as lost, always keeping
+   * room to fix one more wrong byte (as fastones.erase_tries). */
+  function eraseTries(nsym) { var t = []; for (var k = 2; k < nsym - 1; k += 2) t.push(k); return t; }
+
+  function check(v, head, data) {
+    var blob = [v.index].concat(Array.from(head), Array.from(data));
+    if (data.length <= SHORT) return [crc8(blob)];
+    var c = crc16(blob);
+    return [c >> 8, c & 255];
+  }
+
+  function scramble(bits) {               // PRBS-9 whitening; twice undoes it
+    var out = new Array(bits.length), reg = 0x1FF;
+    for (var i = 0; i < bits.length; i++) {
+      var fb = ((reg >> 8) ^ (reg >> 4)) & 1;
+      reg = ((reg << 1) | fb) & 0x1FF;
+      out[i] = bits[i] ^ fb;
+    }
+    return out;
+  }
+
+  function toBits(values, width) {
+    var out = [];
+    for (var i = 0; i < values.length; i++)
+      for (var k = width - 1; k >= 0; k--) out.push((values[i] >> k) & 1);
+    return out;
+  }
+
+  /** Everything after the start whoop, as bits (same as fastones.frame_bits). */
+  function frameBits(text, voiceName) {
+    var v = getVoice(voiceName);
+    var sq = squash(text), flag = sq.flag, data = Array.from(sq.data), n = data.length;
+    if (n > MAX_LEN) throw new Error("message too long (" + n + " bytes, max " + MAX_LEN + ")");
+    var head = [(flag << 7) | Math.min(n, 127)];
+    var hbits = toBits(guard(head, v.hpar), 4);
+    if (n >= 127) {
+      var ext = [n >> 8, n & 255];
+      hbits = hbits.concat(toBits(guard(ext, v.hpar), 4));
+      head = head.concat(ext);
+    }
+    var chk = check(v, head, data);
+    var nsym = fecFor(v, n);
+    var body = nsym ? rs(nsym).encode(data.concat(chk)) : data.concat(chk);
+    var parts = { header: hbits.length, text: 8 * n, crc: 8 * chk.length,
+      repair: 8 * (body.length - n - chk.length), squashed: flag };
+    return { bits: scramble(hbits.concat(toBits(body, 8))), parts: parts, bytes: n };
+  }
+
+  function nSlots(nbits, v) { return Math.ceil(nbits / v.slotBits); }
+
+  // ------------------------------------------------------------ sound
+
+  function fade(n, fs) {
+    var w = new Float64Array(n).fill(1);
+    var k = Math.min(Math.floor(FADE * fs), Math.floor(n / 2));
+    for (var i = 0; i < k; i++) {
+      var r = 0.5 - 0.5 * Math.cos(Math.PI * i / k);
+      w[i] = r;
+      w[n - 1 - i] = r;
+    }
+    return w;
+  }
+
+  function chirpPhase(t, up, dur) {
+    var f0 = up ? F_LO : F_HI, f1 = up ? F_HI : F_LO;
+    return 2 * Math.PI * (f0 * t + (f1 - f0) / (2 * dur) * t * t);
+  }
+
+  function chirpWave(fs, up, dur) {
+    var n = Math.floor(dur * fs), w = fade(n, fs), out = new Float64Array(n);
+    for (var i = 0; i < n; i++) out[i] = Math.sin(chirpPhase(i / fs, up, dur)) * w[i];
+    return out;
+  }
+
+  /** Complex start whoop as heard when played `speed` times too fast: [re, im]. */
+  function chirpTemplate(fs, speed, dur) {
+    var n = Math.floor(dur / speed * fs), w = fade(n, fs);
+    var re = new Float64Array(n), im = new Float64Array(n);
+    for (var i = 0; i < n; i++) {
+      var ph = chirpPhase(i / fs * speed, true, dur);
+      re[i] = Math.cos(ph) * w[i];
+      im[i] = Math.sin(ph) * w[i];
+    }
+    return [re, im];
+  }
+
+  function slotSymbols(bits, v) {
+    bits = bits.slice();
+    while (bits.length % v.slotBits) bits.push(0);
+    var syms = [];
+    for (var i = 0; i < bits.length; i += v.bits) {
+      var s = 0;
+      for (var k = 0; k < v.bits; k++) s = (s << 1) | bits[i + k];
+      syms.push(s);
+    }
+    var rows = [];
+    for (var r = 0; r < syms.length; r += v.chord) rows.push(syms.slice(r, r + v.chord));
+    return rows;
+  }
+
+  /** Text -> samples at sample rate fs, like fastones.encode. */
+  function encode(text, fs, voiceName) {
+    fs = fs || FS;
+    var v = getVoice(voiceName);
+    var slots = slotSymbols(frameBits(text, v.name).bits, v);
+    var n = pyRound(v.tone * fs), env = fade(n, fs);
+    var nt = v.freqs.length, offset = [];
+    for (var k = 0; k < nt; k++) offset.push(Math.PI * k * k / nt);
+    var gapN = pyRound(v.sym * fs) - n;
+    var padN = Math.floor(PAD * fs), markGapN = pyRound(MARK_GAP * fs);
+    var mark = chirpWave(fs, true, MARK);
+    var total = 2 * padN + mark.length + markGapN + slots.length * (n + gapN);
+    var x = new Float64Array(total), pos = padN, i, j;
+    for (i = 0; i < mark.length; i++) x[pos + i] = 0.6 * mark[i];
+    pos += mark.length + markGapN;
+    var w = new Float64Array(n);
+    for (var s = 0; s < slots.length; s++) {
+      w.fill(0);
+      var h = s % v.hop;
+      for (var b = 0; b < v.chord; b++) {
+        var idx = v.table[(h * v.digits + slots[s][b]) * v.chord + b], f = v.freqs[idx];
+        for (j = 0; j < n; j++) w[j] += Math.sin(2 * Math.PI * (j / fs * f) + offset[idx]);
+      }
+      var m = 1e-9;
+      for (j = 0; j < n; j++) m = Math.max(m, Math.abs(w[j]));
+      for (j = 0; j < n; j++) x[pos + j] = env[j] * w[j] / m;
+      pos += n + gapN;
+    }
+    var peak = 0;
+    for (i = 0; i < total; i++) peak = Math.max(peak, Math.abs(x[i]));
+    var out = new Float32Array(total);
+    for (i = 0; i < total; i++) out[i] = PEAK * x[i] / peak;
+    return out;
+  }
+
+  function duration(text, voiceName) {
+    var v = getVoice(voiceName);
+    return 2 * PAD + MARK + MARK_GAP + nSlots(frameBits(text, v.name).bits.length, v) * v.sym;
+  }
+
+  // ------------------------------------------------------------ control signals
+  // As fastones.CONTROLS. "got it" (ack): one slow falling whoop, 5 -> 1 kHz
+  // in 0.3 s. "say again, slower" (nack): two quicker falling whoops, 0.15 s
+  // each. Both fall, so neither looks like a message's rising start whoop.
+
+  var CONTROLS = {
+    ack: [[0.0, 0.30, 5000.0, 1000.0]],
+    nack: [[0.0, 0.15, 5000.0, 1000.0], [0.15, 0.15, 5000.0, 1000.0]],
+  };
+  var CONTROL_KINDS = ["ack", "nack"];
+  var CONTROL_SPEEDS = [];
+  for (var cs = 0; cs <= 20; cs++) CONTROL_SPEEDS.push(0.975 + 0.0025 * cs);
+  var CONTROL_MIN = 0.13;
+
+  function controlLength(kind) {
+    var t = 0;
+    CONTROLS[kind].forEach(function (g) { t = Math.max(t, g[0] + g[1]); });
+    return t;
+  }
+
+  /** The control sweeps as heard `speed` times too fast: [re, im], or real only. */
+  function controlWave(kind, fs, speed, analytic) {
+    speed = speed || 1;
+    var n = Math.floor(controlLength(kind) / speed * fs);
+    var re = new Float64Array(n), im = analytic ? new Float64Array(n) : null;
+    CONTROLS[kind].forEach(function (g) {
+      var i0 = Math.floor(g[0] / speed * fs), m = Math.floor(g[1] / speed * fs), w = fade(m, fs);
+      for (var i = 0; i < m && i0 + i < n; i++) {
+        var t = i / fs * speed, ph = 2 * Math.PI * (g[2] * t + (g[3] - g[2]) / (2 * g[1]) * t * t);
+        if (analytic) { re[i0 + i] += w[i] * Math.cos(ph); im[i0 + i] += w[i] * Math.sin(ph); }
+        else re[i0 + i] += w[i] * Math.sin(ph);
+      }
+    });
+    return analytic ? [re, im] : re;
+  }
+
+  /** "ack" or "nack" -> samples, like fastones.encode_control. */
+  function encodeControl(kind, fs) {
+    fs = fs || FS;
+    var w = controlWave(kind, fs), padN = Math.floor(PAD * fs), peak = 1e-9, i;
+    for (i = 0; i < w.length; i++) peak = Math.max(peak, Math.abs(w[i]));
+    var out = new Float32Array(w.length + 2 * padN);
+    for (i = 0; i < w.length; i++) out[padN + i] = PEAK * w[i] / peak;
+    return out;
+  }
+  function controlDuration(kind) { return 2 * PAD + controlLength(kind); }
+
+  // ------------------------------------------------------------ listen
+
+  // Mean square below which a window counts as digital silence (an RMS of a
+  // third of one 16-bit step); such windows are not scored. The window energy
+  // comes from a running sum, so after loud sound in the same block a
+  // near-silent window reads as exactly 0, and FFT rounding noise divided by
+  // the 1e-20 guard then scored up to 0.56: a "say again, slower" nobody sent.
+  var SILENCE = 1e-10;
+  var FALLBACK_WAIT = 1.0;    // seconds; see Listener.prototype._work
+
+  var hannCache = {};
+  function hanning(n) {
+    if (hannCache[n]) return hannCache[n];
+    var w = new Float64Array(n);
+    for (var i = 0; i < n; i++) w[i] = n > 1 ? 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)) : 1;
+    return (hannCache[n] = w);
+  }
+
+  /** Energy of every tone in each slot (like fastones.energies), with the
+   * Goertzel trick: one multiply-add per sample per tone, no tables.
+   * src.at(i) reads sample i (0 outside the recording). Only the tones of
+   * each slot's own tone set are measured. Result layout:
+   * e[(slot * digits + digit) * chord + band]. */
+  function energies(src, fs, start, speed, v, first, count) {
+    var n = pyRound(v.tone / speed * fs), win = hanning(n), nt = v.digits * v.chord;
+    var coef = new Float64Array(v.freqs.length);
+    for (var t = 0; t < coef.length; t++) coef[t] = 2 * Math.cos(2 * Math.PI * v.freqs[t] * speed / fs);
+    var seg = new Float64Array(n), e = new Float64Array(count * nt);
+    for (var k = 0; k < count; k++) {
+      var s0 = pyRound(start + (MARK + MARK_GAP + (first + k) * v.sym) / speed * fs);
+      src.read(s0, n, seg);
+      for (var j = 0; j < n; j++) seg[j] *= win[j];
+      var set = ((first + k) % v.hop) * nt;
+      for (t = 0; t < nt; t++) {
+        var c = coef[v.table[set + t]], s1 = 0, s2 = 0;
+        for (j = 0; j < n; j++) { var s = seg[j] + c * s1 - s2; s2 = s1; s1 = s; }
+        e[k * nt + t] = s1 * s1 + s2 * s2 - c * s1 * s2;
+      }
+    }
+    return e;
+  }
+
+  function clarity(e, v) {
+    var nt = v.digits * v.chord, count = e.length / nt, sum = 0;
+    for (var k = 0; k < count; k++)
+      for (var b = 0; b < v.chord; b++) {
+        var mx = 0, tot = 0;
+        for (var d = 0; d < v.digits; d++) {
+          var x = e[k * nt + d * v.chord + b];
+          if (x > mx) mx = x;
+          tot += x;
+        }
+        sum += mx / (tot + 1e-30);
+      }
+    return sum / (count * v.chord);
+  }
+
+  function bestSpeed(src, fs, start, s0, v, count, span, step) {
+    span = span === undefined ? 0.006 : span;
+    step = step === undefined ? 0.001 : step;
+    var best = [-1, s0], steps = Math.ceil((2 * span + 1e-9) / step);
+    for (var i = 0; i < steps; i++) {
+      var s = s0 + (-span + i * step);
+      var c = clarity(energies(src, fs, start, s, v, 0, count), v);
+      if (c > best[0]) best = [c, s];
+    }
+    return best;
+  }
+
+  /** Per body byte: how clearly it was heard (as fastones.byte_clearness),
+   * then the byte positions least clear first (ties: earlier first). */
+  function unclearFirst(e, v, pos, nbytes) {
+    var nt = v.digits * v.chord, count = e.length / nt, sc = [];
+    for (var k = 0; k < count; k++)
+      for (var b = 0; b < v.chord; b++) {
+        var m1 = 0, m2 = 0;
+        for (var d = 0; d < v.digits; d++) {
+          var x = e[k * nt + d * v.chord + b];
+          if (x > m1) { m2 = m1; m1 = x; } else if (x > m2) m2 = x;
+        }
+        sc.push(m1 / (m2 + 1e-30));
+      }
+    var clear = [];
+    for (var i = 0; i < nbytes; i++) {
+      var lo = Infinity;
+      for (var q = Math.floor((pos + 8 * i) / v.bits); q <= Math.floor((pos + 8 * i + 7) / v.bits); q++) lo = Math.min(lo, sc[q]);
+      clear.push(lo);
+    }
+    return clear.map(function (c, i) { return i; }).sort(function (a, b) { return clear[a] - clear[b] || a - b; });
+  }
+
+  function bitsFrom(e, v) {
+    var nt = v.digits * v.chord, count = e.length / nt, bits = [];
+    for (var k = 0; k < count; k++)
+      for (var b = 0; b < v.chord; b++) {
+        var bd = 0, bx = -1;
+        for (var d = 0; d < v.digits; d++) {
+          var x = e[k * nt + d * v.chord + b];
+          if (x > bx) { bx = x; bd = d; }
+        }
+        for (var q = v.bits - 1; q >= 0; q--) bits.push((bd >> q) & 1);
+      }
+    return scramble(bits);
+  }
+
+  function toBytes(bits) {
+    var out = [];
+    for (var i = 0; i + 7 < bits.length; i += 8) {
+      var v = 0;
+      for (var k = 0; k < 8; k++) v = (v << 1) | bits[i + k];
+      out.push(v);
+    }
+    return out;
+  }
+
+  function nibbles(bits) {
+    var out = [];
+    for (var i = 0; i < bits.length; i += 4) out.push((bits[i] << 3) | (bits[i + 1] << 2) | (bits[i + 2] << 1) | bits[i + 3]);
+    return out;
+  }
+
+  /** Step 1 of fastones.decode_with: speed, then the header. Throws on a bad header. */
+  function probeSlots(v) { return nSlots(headerBits(v, 1) + headerBits(v, 2), v); }
+
+  function readHeader(src, fs, start, speed, v) {
+    var probe = probeSlots(v), h1 = headerBits(v, 1), h2 = headerBits(v, 2);
+    var sp = bestSpeed(src, fs, start, speed, v, probe)[1];
+    var bits = bitsFrom(energies(src, fs, start, sp, v, 0, probe), v);
+    var head = unguard(nibbles(bits.slice(0, h1)), v.hpar);
+    var flag = head[0] >> 7, n = head[0] & 127, pos = h1;
+    if (n === 127) {
+      var ext = unguard(nibbles(bits.slice(h1, h1 + h2)), v.hpar);
+      n = (ext[0] << 8) | ext[1];
+      head = head.concat(ext);
+      pos = h1 + h2;
+      if (n < 127 || n > MAX_LEN) throw DecodeError("header unreadable");
+    }
+    var ncheck = n <= SHORT ? 1 : 2, nsym = fecFor(v, n), nbody = codedLen(n + ncheck, nsym);
+    return { sp: sp, flag: flag, n: n, head: head, pos: pos, ncheck: ncheck, nsym: nsym,
+      nbody: nbody, total: nSlots(pos + 8 * nbody, v) };
+  }
+
+  /** Step 2: read the whole frame, repair, check, unsquash. */
+  function readBody(src, fs, start, h, v) {
+    var sp = h.sp;
+    if (h.total > 4) sp = bestSpeed(src, fs, start, sp, v, h.total, 0.0015, 0.00025)[1];
+    var e = energies(src, fs, start, sp, v, 0, h.total);
+    var raw = toBytes(bitsFrom(e, v).slice(h.pos, h.pos + 8 * h.nbody));
+    var info = { voice: v.name, length: h.n, squashed: !!h.flag, fec: h.nsym,
+      speed: Math.round(sp * 1e5) / 1e5 };
+    if (!h.nsym) return finish(v, h, raw, 0, info);
+    var tries = [[]];
+    if (v.erase) {
+      var order = unclearFirst(e, v, h.pos, h.nbody);
+      eraseTries(h.nsym).forEach(function (k) { tries.push(order.slice(0, k).sort(function (a, b) { return a - b; })); });
+    }
+    var result = Object.assign({ text: null, error: "too many errors to fix" }, info);
+    for (var t = 0; t < tries.length; t++) {
+      var r;
+      try { r = rs(h.nsym).decode(raw, tries[t]); } catch (err) { if (!err.rs) throw err; continue; }
+      var got = finish(v, h, r.data, r.fixed, info);
+      if (got.text !== null) return got;
+      result = got;
+    }
+    return result;
+  }
+
+  function finish(v, h, body, fixed, info) {
+    var data = body.slice(0, h.n), chk = body.slice(h.n, h.n + h.ncheck), want = check(v, h.head, data);
+    if (want.length !== chk.length || want.some(function (x, i) { return x !== chk[i]; }))
+      return Object.assign({ text: null, error: "checksum mismatch" }, info);
+    var text;
+    try { text = unsquash(h.flag, new Uint8Array(data)); } catch (e) {
+      return Object.assign({ text: null, error: "not valid text" }, info);
+    }
+    return Object.assign({ text: text, error: null, bytes_fixed: fixed }, info);
+  }
+
+  /** Last sample (absolute) a step needs, allowing for the speed search. */
+  function needEnd(fs, start, speed, v, slots) {
+    return Math.ceil(start + (MARK + MARK_GAP + slots * v.sym) / (speed - 0.007) * fs) + 4;
+  }
+
+  // ---- tiny FFT (radix 2, in place)
+
+  function FFT(n) {
+    this.n = n;
+    this.rev = new Uint32Array(n);
+    var bits = Math.round(Math.log2(n));
+    for (var i = 0; i < n; i++) {
+      var r = 0;
+      for (var b = 0; b < bits; b++) r = (r << 1) | ((i >> b) & 1);
+      this.rev[i] = r;
+    }
+    this.cos = new Float64Array(n / 2);
+    this.sin = new Float64Array(n / 2);
+    for (var k = 0; k < n / 2; k++) {
+      this.cos[k] = Math.cos(2 * Math.PI * k / n);
+      this.sin[k] = Math.sin(2 * Math.PI * k / n);
+    }
+  }
+  FFT.prototype.run = function (re, im, inverse) {
+    var n = this.n, i, j, t;
+    for (i = 0; i < n; i++) {
+      j = this.rev[i];
+      if (j > i) {
+        t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    var sg = inverse ? 1 : -1;
+    for (var size = 2; size <= n; size <<= 1) {
+      var half = size >> 1, stepT = n / size;
+      for (i = 0; i < n; i += size) {
+        for (j = 0; j < half; j++) {
+          var wr = this.cos[j * stepT], wi = sg * this.sin[j * stepT];
+          var a = i + j, b = a + half;
+          var xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - xr; im[b] = im[a] - xi;
+          re[a] += xr; im[a] += xi;
+        }
+      }
+    }
+    if (inverse) for (i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  };
+
+  // ---- a growing window onto a sample stream, indexed by absolute sample
+
+  function Tape(cap) { this.a = new Float32Array(cap); this.base = 0; this.n = 0; }
+  Tape.prototype.end = function () { return this.base + this.n; };
+  Tape.prototype.push = function (x) {
+    if (this.n + x.length > this.a.length) {
+      var b = new Float32Array(Math.max(this.a.length * 2, this.n + x.length));
+      b.set(this.a.subarray(0, this.n));
+      this.a = b;
+    }
+    this.a.set(x, this.n);
+    this.n += x.length;
+  };
+  Tape.prototype.trim = function (from) {      // forget samples before `from`
+    var d = from - this.base;
+    if (d <= 0) return;
+    if (d >= this.n) { this.base = from; this.n = 0; return; }
+    this.a.copyWithin(0, d, this.n);
+    this.base = from;
+    this.n -= d;
+  };
+  Tape.prototype.at = function (i) {
+    i -= this.base;
+    return i >= 0 && i < this.n ? this.a[i] : 0;
+  };
+  Tape.prototype.read = function (i0, n, out) {
+    var s = i0 - this.base, a = this.a, len = this.n;
+    for (var j = 0; j < n; j++) { var k = s + j; out[j] = k >= 0 && k < len ? a[k] : 0; }
+  };
+
+  /**
+   * Streaming listener. Feed it samples with push(); it calls
+   * opts.onMessage(result) for each message it reads, where result is like
+   * fastones.decode's dict plus `start` (seconds from the first sample).
+   *
+   * How it stays light:
+   * 1. Every sample is band-passed and thinned to about 12 kHz once.
+   * 2. The start whoop is searched for block by block with an FFT, at 7
+   *    speeds (97% to 103%). Each block only covers new audio.
+   * 3. Only when a whoop is found does the full tone reader run, once for
+   *    the header and once for the whole message.
+   *
+   * Every voice starts with the same whoop, so the listener does not need
+   * to be told the voice: after a whoop it checks which voice's tones stand
+   * out most clearly and reads the header in each voice, best first, like
+   * fastones.decode. opts.voice limits it to one voice.
+   */
+  function Listener(fs, opts) {
+    opts = opts || {};
+    this.fs = fs;
+    this.voices = opts.voice ? [getVoice(opts.voice)] : VOICES.slice();
+    this.onMessage = opts.onMessage || function () {};
+    this.onEvent = opts.onEvent || function () {};
+    this.threshold = opts.threshold || 0.25;   // pure noise stays under ~0.18
+    this.keep = Math.ceil((opts.keepSeconds || 1.5) * fs);
+    this.x = new Tape(Math.ceil(fs * 8));
+    // band-pass FIR (700 Hz .. ~5.6 kHz), then keep every q-th sample
+    var q = this.q = Math.max(1, Math.floor(fs / 12000));
+    var fsd = this.fsd = fs / q;
+    var K = 2 * Math.floor(1.35 * fs / 1000) + 1, D = this.D = (K - 1) / 2;
+    var lo = 700 / fs, hi = Math.min(5600, 0.47 * fsd) / fs;
+    var h = this.h = new Float64Array(K);
+    for (var k = 0; k < K; k++) {
+      var m = k - D, sinc = function (fc) { return m === 0 ? 2 * fc : Math.sin(2 * Math.PI * fc * m) / (Math.PI * m); };
+      h[k] = (sinc(hi) - sinc(lo)) * (0.54 - 0.46 * Math.cos(2 * Math.PI * k / (K - 1)));
+    }
+    this.nextM = 0;                              // next thinned sample to make
+    this.y = new Tape(Math.ceil(fsd * 8));
+    // whoop templates
+    this.speeds = [0.97, 0.98, 0.99, 1.0, 1.01, 1.02, 1.03];
+    var tmpls = this.speeds.map(function (s) { return chirpTemplate(fsd, s, MARK); });
+    var Lmax = 0;
+    tmpls.forEach(function (t) { Lmax = Math.max(Lmax, t[0].length); });
+    var N = 1;
+    while (N < 3 * Lmax) N <<= 1;
+    this.N = N;
+    this.H = N - Lmax + 1;                       // new outputs per block
+    this.fft = new FFT(N);
+    var self = this;
+    this.tf = tmpls.map(function (t) {
+      var re = new Float64Array(N), im = new Float64Array(N), en = 0;
+      re.set(t[0]); im.set(t[1]);
+      for (var i = 0; i < t[0].length; i++) en += t[0][i] * t[0][i] + t[1][i] * t[1][i];
+      self.fft.run(re, im, false);
+      return { re: re, im: im, L: t[0].length, energy: en };
+    });
+    this.blockAt = 0;                            // next block start (thinned index)
+    this.win = Math.round(MARK * fsd);           // peaks closer than this are one whoop
+    this.cand = null;                            // best whoop peak not yet confirmed
+    this.pending = [];                           // found whoops waiting for audio
+    this.busyUntil = -1;                         // end of the last message read
+    this.level = 0;
+    // scratch
+    this.bre = new Float64Array(N); this.bim = new Float64Array(N);
+    this.cre = new Float64Array(N); this.cim = new Float64Array(N);
+    this.pre = new Float64Array(N + 1);
+    this.results = [];
+    // control signals ("got it" / "say again, slower"), on the same thinned stream
+    this.onControl = opts.onControl || null;
+    if (this.onControl) {
+      var cT = [];
+      CONTROL_KINDS.forEach(function (kind, ki) {
+        CONTROL_SPEEDS.forEach(function (sp) { cT.push({ k: ki, t: controlWave(kind, fsd, sp, true) }); });
+      });
+      var cL = 0;
+      cT.forEach(function (t) { cL = Math.max(cL, t.t[0].length); });
+      var cN = 1;
+      while (cN < 2 * cL) cN <<= 1;
+      this.cN = cN;
+      this.cH = cN - cL + 1;
+      this.cfft = new FFT(cN);
+      this.ctf = cT.map(function (t) {
+        var re = new Float64Array(cN), im = new Float64Array(cN), en = 0;
+        re.set(t.t[0]); im.set(t.t[1]);
+        for (var i = 0; i < t.t[0].length; i++) en += t.t[0][i] * t.t[0][i] + t.t[1][i] * t.t[1][i];
+        self.cfft.run(re, im, false);
+        return { k: t.k, re: re, im: im, L: t.t[0].length, energy: en };
+      });
+      this.cAt = 0;
+      this.cCand = null;
+      this.cWin = Math.round(0.35 * fsd);
+      this.cbre = new Float64Array(cN); this.cbim = new Float64Array(cN);
+      this.ccre = new Float64Array(cN); this.ccim = new Float64Array(cN);
+      this.cpre = new Float64Array(cN + 1);
+    }
+  }
+
+  /** Scan for control signals, one block of new thinned audio at a time. */
+  Listener.prototype._controls = function (final) {
+    if (!this.onControl) return;
+    var N = this.cN, H = this.cH, y = this.y;
+    while (this.cAt + N <= y.end() || (final && this.cAt < y.end())) {
+      var b = this.cAt, re = this.cbre, im = this.cbim, pre = this.cpre, j;
+      pre[0] = 0;
+      for (j = 0; j < N; j++) {
+        var s = y.at(b + j);
+        re[j] = s; im[j] = 0;
+        pre[j + 1] = pre[j] + s * s;
+      }
+      this.cfft.run(re, im, false);
+      var best = new Float64Array(H), bestK = new Int8Array(H);
+      for (var ti = 0; ti < this.ctf.length; ti++) {
+        var tf = this.ctf[ti], cre = this.ccre, cim = this.ccim;
+        for (j = 0; j < N; j++) {
+          cre[j] = re[j] * tf.re[j] + im[j] * tf.im[j];
+          cim[j] = im[j] * tf.re[j] - re[j] * tf.im[j];
+        }
+        this.cfft.run(cre, cim, true);
+        for (j = 0; j < H; j++) {
+          var ey = pre[j + tf.L] - pre[j];
+          if (ey <= SILENCE * tf.L) continue;    // see SILENCE
+          var rho = Math.sqrt((cre[j] * cre[j] + cim[j] * cim[j]) / (ey * tf.energy + 1e-20));
+          if (rho > best[j]) { best[j] = rho; bestK[j] = tf.k; }
+        }
+      }
+      for (j = 0; j < H; j++) this._cpeak(b + j, best[j], bestK[j]);
+      this.cAt += H;
+    }
+    if (final && this.cCand) { this._cfound(this.cCand); this.cCand = null; }
+  };
+
+  Listener.prototype._cpeak = function (i, rho, k) {
+    if (this.cCand && i > this.cCand.i + this.cWin) { this._cfound(this.cCand); this.cCand = null; }
+    if (rho < CONTROL_MIN) return;
+    if (!this.cCand || rho > this.cCand.rho) this.cCand = { i: i, rho: rho, k: k };
+  };
+
+  Listener.prototype._cfound = function (c) {
+    this.onControl({ kind: CONTROL_KINDS[c.k], start: Math.round(c.i * this.q / this.fs * 1e4) / 1e4,
+      score: Math.round(c.rho * 1000) / 1000 });
+  };
+
+  Listener.prototype.push = function (chunk) {
+    if (!chunk.length) return [];
+    this.results = [];
+    var lv = 0;
+    for (var i = 0; i < chunk.length; i++) lv = Math.max(lv, Math.abs(chunk[i]));
+    this.level = lv;
+    this._trim();
+    this.x.push(chunk);
+    this._thin(false);
+    this._blocks(false);
+    this._controls(false);
+    this._work(false);
+    return this.results;
+  };
+
+  /** End of recording: read whatever is left, padding with silence. */
+  Listener.prototype.flush = function () {
+    this.results = [];
+    this._thin(true);
+    this._blocks(true);
+    if (this.cand) { this._found(this.cand); this.cand = null; }
+    this._controls(true);
+    this._work(true);
+    return this.results;
+  };
+
+  Listener.prototype._thin = function (final) {
+    var q = this.q, D = this.D, h = this.h, K = h.length, end = this.x.end();
+    var limit = final ? Math.floor((end - 1) / q) : Math.floor((end - 1 - D) / q);
+    if (limit < this.nextM) return;
+    var out = new Float32Array(limit - this.nextM + 1);
+    for (var m = this.nextM, o = 0; m <= limit; m++, o++) {
+      var i0 = m * q - D, acc = 0;
+      var base = this.x.base, a = this.x.a, nn = this.x.n;
+      var kStart = Math.max(0, base - i0), kEnd = Math.min(K, base + nn - i0);
+      for (var k = kStart; k < kEnd; k++) acc += h[k] * a[i0 + k - base];
+      out[o] = acc;
+    }
+    this.nextM = limit + 1;
+    this.y.push(out);
+  };
+
+  Listener.prototype._blocks = function (final) {
+    var N = this.N, H = this.H, y = this.y;
+    while (this.blockAt + N <= y.end() || (final && this.blockAt < y.end())) {
+      var b = this.blockAt, re = this.bre, im = this.bim, pre = this.pre, j;
+      pre[0] = 0;
+      for (j = 0; j < N; j++) {
+        var s = y.at(b + j);
+        re[j] = s; im[j] = 0;
+        pre[j + 1] = pre[j] + s * s;
+      }
+      this.fft.run(re, im, false);
+      var best = new Float64Array(H), bestS = new Int8Array(H);
+      for (var si = 0; si < this.tf.length; si++) {
+        var tf = this.tf[si], cre = this.cre, cim = this.cim;
+        for (j = 0; j < N; j++) {                // Y * conj(T)
+          cre[j] = re[j] * tf.re[j] + im[j] * tf.im[j];
+          cim[j] = im[j] * tf.re[j] - re[j] * tf.im[j];
+        }
+        this.fft.run(cre, cim, true);
+        for (j = 0; j < H; j++) {
+          var ey = pre[j + tf.L] - pre[j];
+          if (ey <= SILENCE * tf.L) continue;    // see SILENCE
+          var rho = Math.sqrt((cre[j] * cre[j] + cim[j] * cim[j]) / (ey * tf.energy + 1e-20));
+          if (rho > best[j]) { best[j] = rho; bestS[j] = si; }
+        }
+      }
+      for (j = 0; j < H; j++) this._peak(b + j, best[j], this.speeds[bestS[j]]);
+      this.blockAt += H;
+    }
+  };
+
+  /** Keep the strongest whoop score within a 50 ms window. */
+  Listener.prototype._peak = function (i, rho, speed) {
+    if (this.cand && i > this.cand.i + this.win) {
+      this._found(this.cand);
+      this.cand = null;
+    }
+    if (rho < this.threshold || i * this.q < this.busyUntil) return;
+    if (!this.cand || rho > this.cand.rho) this.cand = { i: i, rho: rho, speed: speed };
+  };
+
+  /** A whoop peak in the thinned stream: pin it down at the full rate. */
+  Listener.prototype._found = function (c) {
+    var fs = this.fs, x = this.x, pos = c.i * this.q;
+    var M = 2 * this.q + Math.round(0.0015 * fs);
+    var best = { score: -1, start: pos, speed: c.speed };
+    for (var ds = -0.006; ds <= 0.006 + 1e-9; ds += 0.002) {
+      var s = c.speed + ds, t = chirpTemplate(fs, s, MARK), L = t[0].length;
+      var seg = new Float64Array(L + 2 * M);
+      x.read(pos - M, seg.length, seg);
+      for (var p = 0; p <= 2 * M; p++) {
+        var ar = 0, ai = 0;
+        for (var j = 0; j < L; j++) { var v = seg[p + j]; ar += v * t[0][j]; ai -= v * t[1][j]; }
+        var sc = Math.sqrt(ar * ar + ai * ai) / Math.sqrt(L);
+        if (sc > best.score) best = { score: sc, start: pos - M + p, speed: s };
+      }
+    }
+    this.pending.push({ start: best.start, speed: best.speed, rho: c.rho, header: null });
+    this.onEvent({ type: "whoop", start: best.start / fs, rho: c.rho, speed: best.speed });
+  };
+
+  /** Read any found message whose audio has fully arrived. */
+  Listener.prototype._work = function (final) {
+    var fs = this.fs, end = this.x.end(), src = this.x;
+    for (var k = 0; k < this.pending.length; k++) {
+      var p = this.pending[k];
+      if (p.done) continue;
+      if (p.start < this.busyUntil) { p.done = true; continue; }
+      if (!p.cands) {
+        // 1. wait for every voice's header, then rank the voices by how
+        //    clearly their tones stand out, and read the header in each
+        var ready = final || this.voices.every(function (v) {
+          return end >= needEnd(fs, p.start, p.speed, v, probeSlots(v));
+        });
+        if (!ready) continue;
+        var ranked = this.voices.map(function (v) {
+          var b = bestSpeed(src, fs, p.start, p.speed, v, probeSlots(v));
+          return { c: b[0], sp: b[1], v: v };
+        }).sort(function (a, b) { return b.c - a.c || (a.v.name < b.v.name ? 1 : -1); });
+        p.cands = [];
+        p.error = "header unreadable";
+        ranked.forEach(function (r) {
+          try { p.cands.push({ v: r.v, h: readHeader(src, fs, p.start, r.sp, r.v) }); }
+          catch (e) { if (!e.decode) throw e; }
+        });
+        if (!p.cands.length) { this._fail(p); continue; }
+      }
+      // 2. read the body in each voice whose header made sense, best voice
+      //    first (waiting for its audio); the first that passes every check wins
+      for (var c = 0; c < p.cands.length && !p.done; c++) {
+        var cd = p.cands[c];
+        if (cd.tried) continue;
+        var need = needEnd(fs, p.start, cd.h.sp, cd.v, cd.h.total);
+        // Once the best-ranked voice has failed, the other voices' headers
+        // (noise passes them by chance, claiming long messages) get at most
+        // FALLBACK_WAIT more seconds of audio. Waiting longer held back
+        // "say again, slower" until the sender had given up on an answer.
+        if (p.bestFailedEnd !== undefined && need > p.bestFailedEnd + FALLBACK_WAIT * fs) { cd.tried = true; continue; }
+        if (!final && end < need) break;
+        cd.tried = true;
+        var r = readBody(src, fs, p.start, cd.h, cd.v);
+        if (r.text === null) {
+          if (!p.firstErr) p.firstErr = r.error;
+          if (p.bestFailedEnd === undefined) p.bestFailedEnd = need;
+          continue;
+        }
+        p.done = true;
+        r.start = Math.round(p.start / fs * 1e4) / 1e4;
+        r.whoop = Math.round(p.rho * 100) / 100;
+        this.busyUntil = needEnd(fs, p.start, cd.h.sp, cd.v, cd.h.total);
+        this.results.push(r);
+        this.onMessage(r);
+      }
+      if (!p.done && p.cands.every(function (q) { return q.tried; })) {
+        p.error = p.firstErr || p.error;
+        this._fail(p);
+      }
+    }
+    this.pending = this.pending.filter(function (q) { return !q.done; });
+  };
+
+  Listener.prototype._fail = function (p) {
+    p.done = true;
+    this.onEvent({ type: "fail", start: Math.round(p.start / this.fs * 1e4) / 1e4, error: p.error });
+  };
+
+  Listener.prototype._trim = function () {
+    var keepFrom = this.x.end() - this.keep;
+    keepFrom = Math.min(keepFrom, this.nextM * this.q - this.D - 1);
+    if (this.cand) keepFrom = Math.min(keepFrom, this.cand.i * this.q - this.fs);
+    this.pending.forEach(function (p) { keepFrom = Math.min(keepFrom, p.start - 64); });
+    // copying is cheap but not free: only tidy up when there is a lot to drop
+    if (keepFrom - this.x.base > this.x.a.length / 2) this.x.trim(keepFrom);
+    var yFrom = Math.min(this.blockAt, this.onControl ? this.cAt : Infinity) - 16;
+    if (yFrom - this.y.base > this.y.a.length / 2) this.y.trim(yFrom);
+  };
+
+  /** Decode a whole recording; returns every message found. Leave
+   * voiceName out to accept any voice. */
+  function decodeSamples(x, fs, voiceName, opts) {
+    var out = [], L = new Listener(fs, Object.assign({}, opts || {}, { voice: voiceName,
+      onMessage: function (r) { out.push(r); } }));
+    var step = 4096;
+    for (var i = 0; i < x.length; i += step) L.push(x.subarray(i, i + step));
+    L.flush();
+    return out;
+  }
+
+  /** Every control signal in a whole recording: [{kind, start, score}]. */
+  function findControls(x, fs) {
+    var out = [], L = new Listener(fs, { onControl: function (c) { out.push(c); } });
+    for (var i = 0; i < x.length; i += 4096) L.push(x.subarray(i, i + 4096));
+    L.flush();
+    return out;
+  }
+
+  // ------------------------------------------------------------ WAV
+
+  /** Read a WAV file (PCM 8/16/24/32-bit or float, any channels) to mono. */
+  function readWav(bytes) {
+    var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    function tag(o) { return String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]); }
+    if (u8.length < 12 || tag(0) !== "RIFF" || tag(8) !== "WAVE") throw new Error("not a WAV file");
+    var o = 12, fmt = null, data = null;
+    while (o + 8 <= u8.length) {
+      var id = tag(o), size = dv.getUint32(o + 4, true), body = o + 8;
+      if (id === "fmt ") {
+        fmt = { format: dv.getUint16(body, true), ch: dv.getUint16(body + 2, true),
+          fs: dv.getUint32(body + 4, true), bits: dv.getUint16(body + 14, true) };
+        if (fmt.format === 0xFFFE && size >= 26) fmt.format = dv.getUint16(body + 24, true);
+      } else if (id === "data") {
+        data = [body, Math.min(size, u8.length - body)];
+      }
+      o = body + size + (size & 1);
+    }
+    if (!fmt || !data) throw new Error("WAV file has no audio");
+    var bps = fmt.bits / 8, frame = bps * fmt.ch, n = Math.floor(data[1] / frame);
+    var x = new Float32Array(n);
+    for (var i = 0; i < n; i++) {
+      var acc = 0;
+      for (var c = 0; c < fmt.ch; c++) {
+        var p = data[0] + i * frame + c * bps, s;
+        if (fmt.format === 3) s = bps === 8 ? dv.getFloat64(p, true) : dv.getFloat32(p, true);
+        else if (bps === 1) s = (u8[p] - 128) / 128;
+        else if (bps === 2) s = dv.getInt16(p, true) / 32767;
+        else if (bps === 3) s = ((u8[p] | (u8[p + 1] << 8) | (u8[p + 2] << 16)) << 8 >> 8) / 8388607;
+        else s = dv.getInt32(p, true) / 2147483647;
+        acc += s;
+      }
+      x[i] = acc / fmt.ch;
+    }
+    return { fs: fmt.fs, x: x };
+  }
+
+  /** 16-bit mono WAV, rounded like robotones.write_wav (towards zero). */
+  function writeWav(x, fs) {
+    var n = x.length, buf = new ArrayBuffer(44 + 2 * n), dv = new DataView(buf);
+    function str(o, s) { for (var i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); }
+    str(0, "RIFF"); dv.setUint32(4, 36 + 2 * n, true); str(8, "WAVE");
+    str(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, fs, true); dv.setUint32(28, fs * 2, true); dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true); str(36, "data"); dv.setUint32(40, 2 * n, true);
+    for (var i = 0; i < n; i++) dv.setInt16(44 + 2 * i, Math.trunc(Math.max(-1, Math.min(1, x[i])) * 32767), true);
+    return new Uint8Array(buf);
+  }
+
+  return {
+    squash: squash, unsquash: unsquash, pack: pack, unpack: unpack,
+    crc8: crc8, crc16: crc16, RSCodec: RSCodec,
+    frameBits: frameBits, encode: encode, duration: duration,
+    Listener: Listener, decodeSamples: decodeSamples,
+    readWav: readWav, writeWav: writeWav,
+    VOICES: VOICES, FS: FS, getVoice: getVoice, LADDER: LADDER,
+    encodeControl: encodeControl, controlDuration: controlDuration, findControls: findControls,
+    CONTROL_KINDS: CONTROL_KINDS,
+  };
+});
+</script>
+<script>
+(function () {
+  "use strict";
+  var C = window.RobotCodec;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- small storage helpers (nothing important lives here)
+  function load(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+  function store(key, v) { try { window.localStorage.setItem(key, v); } catch (e) { /* fine */ } }
+
+  // ---- theme: auto -> light -> dark
+  var themes = ["auto", "light", "dark"];
+  function setTheme(t) {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", t);
+    $("theme").textContent = t[0].toUpperCase() + t.slice(1);
+    store("rt-theme", t);
+  }
+  setTheme(themes.indexOf(load("rt-theme")) >= 0 ? load("rt-theme") : "auto");
+  $("theme").onclick = function () {
+    var cur = document.documentElement.getAttribute("data-theme") || "auto";
+    setTheme(themes[(themes.indexOf(cur) + 1) % 3]);
+  };
+
+  // ---- one audio context for everything, made on the first tap
+  var ctx = null;
+  function audio() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error("This browser has no Web Audio.");
+      ctx = new AC();
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  // ---- voice picker
+  var voice = C.VOICES.some(function (v) { return v.name === load("rt-voice"); }) ? load("rt-voice") : "air";
+  var radios = document.querySelectorAll("input[name=voice]");
+  function markVoice() {
+    Array.prototype.forEach.call(radios, function (r) { r.parentNode.classList.toggle("on", r.checked); });
+  }
+  Array.prototype.forEach.call(radios, function (r) {
+    r.checked = r.value === voice;
+    r.onchange = function () {
+      if (!r.checked) return;
+      voice = r.value; store("rt-voice", voice); markVoice(); refresh();
+    };
+    r.onfocus = function () { r.parentNode.classList.add("focus"); };
+    r.onblur = function () { r.parentNode.classList.remove("focus"); };
+  });
+  markVoice();
+  // ---- send
+  var msg = $("msg"), stats = $("stats");
+  var saved = load("rt-draft");
+  if (saved) msg.value = saved;
+  function frameInfo() {
+    var text = msg.value;
+    if (!text) return { ok: false, note: "Type something to send." };
+    try {
+      var f = C.frameBits(text, voice);
+      var chars = Array.from(text).length;
+      return { ok: true, note: chars + (chars === 1 ? " letter" : " letters") + " → " + f.bytes +
+        (f.bytes === 1 ? " byte" : " bytes") + (f.parts.squashed ? "" : " (plain text)") +
+        " → " + C.duration(text, voice).toFixed(2) + " s in " + voice };
+    } catch (e) {
+      return { ok: false, note: e.message };
+    }
+  }
+  function refresh() {
+    var i = frameInfo();
+    stats.textContent = i.note;
+    stats.className = "stats" + (i.ok ? "" : " bad");
+    $("save").disabled = !i.ok;
+    if (typeof sendButton === "function" && $("beep")) { $("beep").disabled = !i.ok || (out && out.state !== "done"); }
+    $("subtitle").textContent = "Robots that talk back · first voice " + voice;
+  }
+  msg.addEventListener("input", function () { refresh(); store("rt-draft", msg.value); });
+  refresh();
+
+  function note(el, text) { el.textContent = text || ""; el.className = "notice" + (text ? " show" : ""); }
+
+  // ---- playing sound. The microphone hears this phone's own beeps (echo
+  // cancelling is off), so the listener is fed silence while we play, plus a
+  // short tail for the room echo to die down.
+  var muteUntil = 0, playing = 0;
+  var TAIL = 0.3;             // seconds of echo to ignore after our own beeps
+  var REPLY_DELAY = 0.8;      // wait before answering, so the sender stops hearing itself
+  var WAIT = 3.5;             // seconds the sender waits for an answer
+  var MAX_SENDS = 5;          // most tries for one message
+  function play(x) {
+    var ac = audio();
+    var buf = ac.createBuffer(1, x.length, ac.sampleRate);
+    buf.getChannelData(0).set(x);
+    var src = ac.createBufferSource();
+    src.buffer = buf;
+    src.connect(ac.destination);
+    var t0 = ac.currentTime + 0.03, dur = x.length / ac.sampleRate;
+    var lat = Math.max(0.05, (ac.outputLatency || 0) + (ac.baseLatency || 0));
+    muteUntil = Math.max(muteUntil, t0 + dur + TAIL + 2 * lat);
+    playing++;
+    return new Promise(function (res) {
+      src.onended = function () { playing--; res(); };
+      src.start(t0);
+    });
+  }
+  function deaf() { return !!ctx && (playing > 0 || ctx.currentTime < muteUntil); }
+
+  // ---- sending, with the handshake
+  var out = null;             // the message being sent: {text, ladder, step, sends, silent, state, item}
+  function ladderFrom(v) {
+    var L = C.LADDER, i = L.indexOf(v);
+    return i >= 0 ? L.slice(i) : [v].concat(L.slice(1));
+  }
+  function busy() { return out && out.state !== "done"; }
+  function setOut(o, text, cls) {
+    o.item.meta.textContent = clock() + " · " + text;
+    o.item.li.className = "me" + (cls ? " " + cls : "");
+  }
+  function attempt() {
+    var o = out, v = o.ladder[o.step];
+    o.sends++;
+    o.state = "sending";
+    o.tried.push(v);
+    setOut(o, "sending in " + v + (o.sends > 1 ? " (try " + o.sends + ")" : "") + "…");
+    sendButton();
+    var x;
+    try { x = C.encode(o.text, audio().sampleRate, v); } catch (e) { done(o, "failed: " + e.message, false); return; }
+    play(x).then(function () {
+      if (out !== o) return;
+      if (!listening) { done(o, "sent in " + v + " · microphone off, so no answer", true); return; }
+      o.state = "waiting";
+      setOut(o, "sent in " + v + " · waiting for “got it”…");
+      o.timer = setTimeout(function () { noAnswer(o); }, WAIT * 1000);
+    }, function (e) { done(o, "could not play sound: " + e.message, false); });
+  }
+  function done(o, text, ok) {
+    clearTimeout(o.timer);
+    o.state = "done";
+    setOut(o, text + (o.tried.length > 1 ? " · tried " + o.tried.join(" → ") : ""), ok ? "" : "fail");
+    sendButton();
+  }
+  function noAnswer(o) {
+    if (out !== o || o.state !== "waiting") return;
+    if (o.silent >= 1 || o.sends >= MAX_SENDS) { done(o, "failed: no answer", false); return; }
+    o.silent++;
+    attempt();                // silence: try once more in the same voice
+  }
+  function heardControl(c) {
+    if (deaf()) return;
+    var o = out;
+    if (!o || o.state !== "waiting") return;        // not waiting for an answer: ignore it
+    clearTimeout(o.timer);
+    if (c.kind === "ack") { done(o, "delivered in " + o.ladder[o.step], true); return; }
+    if (o.sends >= MAX_SENDS) { done(o, "failed: still asked to say it again", false); return; }
+    if (o.step < o.ladder.length - 1) o.step++;
+    o.state = "sending";
+    setOut(o, "asked to slow down → " + o.ladder[o.step] + "…", "slow");
+    setTimeout(function () { if (out === o) attempt(); }, 300);
+  }
+  function sendButton() {
+    var i = frameInfo();
+    $("beep").disabled = !i.ok || busy();
+    $("beep").textContent = busy() ? "Sending…" : "Send";
+  }
+  $("beep").onclick = function () {
+    if (busy()) return;
+    note($("send-note"), "");
+    try { audio(); } catch (e) { note($("send-note"), "Could not play sound: " + e.message); return; }
+    out = { text: msg.value, ladder: ladderFrom(voice), step: 0, sends: 0, silent: 0, tried: [],
+      state: "new", item: chatItem("me", "You", msg.value) };
+    if (!listening) note($("send-note"), "Press Start talking too, so this phone can hear “got it”.");
+    attempt();
+  };
+
+  // ---- hearing messages and answering them
+  var lastIn = null, lastNack = 0;
+  function answer(kind) {
+    setTimeout(function () {
+      if (listening) play(C.encodeControl(kind, audio().sampleRate));
+    }, REPLY_DELAY * 1000);
+  }
+  function heardMessage(r) {
+    var now = Date.now(), meta = r.voice + " · " + r.length + " bytes" +
+      (r.bytes_fixed ? " · fixed " + r.bytes_fixed : "");
+    if (lastIn && lastIn.text === r.text && now - lastIn.at < 20000) {
+      lastIn.at = now;
+      lastIn.count++;                               // our "got it" was lost: same message again
+      lastIn.item.meta.textContent = clock() + " · arrived in " + meta + " · heard " + lastIn.count + " times";
+    } else {
+      var it = chatItem("them", "Them", r.text);
+      it.meta.textContent = clock() + " · arrived in " + meta + " · said “got it”";
+      lastIn = { text: r.text, at: now, count: 1, item: it };
+    }
+    answer("ack");
+  }
+  function heardJunk(ev) {
+    if (out && out.state !== "done") return;       // busy sending: not for us
+    var now = Date.now();
+    if (now - lastNack < 1500) return;
+    lastNack = now;
+    var it = chatItem("them", "Them", "(heard the start, but couldn't read it)");
+    it.li.className = "them fail";
+    it.meta.textContent = clock() + " · " + ev.error + " · asked “say again, slower”";
+    answer("nack");
+  }
+
+  $("save").onclick = function () {
+    try {
+      var fs = 48000;
+      download(C.writeWav(C.encode(msg.value, fs, voice), fs), "robot-tones-" + voice + ".wav");
+    } catch (e) {
+      note($("send-note"), "Could not save the file here: " + e.message);
+    }
+  };
+
+  function download(bytes, name) {
+    var url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+    var a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+  // ---- message list
+  var list = $("msgs");
+  function clock() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function chatItem(cls, who, text) {
+    $("empty").style.display = "none";
+    var li = document.createElement("li");
+    li.className = cls;
+    var w = document.createElement("div"); w.className = "who"; w.textContent = who;
+    var t = document.createElement("div"); t.className = "text"; t.textContent = text;
+    var m = document.createElement("div"); m.className = "meta";
+    li.appendChild(w); li.appendChild(t); li.appendChild(m);
+    list.insertBefore(li, list.firstChild);
+    while (list.children.length > 50) list.removeChild(list.lastChild);
+    return { li: li, meta: m };
+  }
+  function showResult(r, from) {
+    var it = chatItem("them", from, r.text);
+    it.meta.textContent = clock() + " · " + r.voice + " · " + r.length + " bytes" +
+      (r.bytes_fixed ? " · fixed " + r.bytes_fixed : "") + " · speed " + r.speed.toFixed(3);
+  }
+
+  // ---- listen
+  var listening = null;          // {stream, nodes..., listener}
+  // the last 10 s the microphone heard, kept in a loop, for "Save what I heard"
+  var heard = null;
+  function keepSound(chunk) {
+    var h = heard, n = h.a.length;
+    for (var i = 0; i < chunk.length; i++) {
+      h.a[h.at++] = chunk[i];
+      if (h.at === n) { h.at = 0; h.full = true; }
+    }
+    $("keep").disabled = false;
+  }
+  $("keep").onclick = function () {
+    if (!heard) return;
+    var h = heard, x = h.full ? new Float32Array(h.a.length) : h.a.slice(0, h.at);
+    if (h.full) { x.set(h.a.subarray(h.at)); x.set(h.a.subarray(0, h.at), h.a.length - h.at); }
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    var name = "robot-tones-heard-" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" +
+      p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + ".wav";
+    try {
+      download(C.writeWav(x, h.fs), name);
+      $("keep-note").textContent = "Saved " + (x.length / h.fs).toFixed(1) + " s as " + name + ".";
+    } catch (e) {
+      $("keep-note").textContent = "Could not save the file here: " + e.message;
+    }
+  };
+  var statusEl = $("status"), micNote = $("mic-note");
+  function setStatus(t) { statusEl.textContent = t; }
+
+  function micError(e) {
+    var n = e && e.name;
+    if (n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError")
+      return "The microphone is blocked. Allow it for this page, or open the page in its own browser tab. Sending still works.";
+    if (n === "NotFoundError" || n === "DevicesNotFoundError" || n === "OverconstrainedError")
+      return "No microphone found on this device. Sending still works.";
+    if (n === "NotReadableError" || n === "TrackStartError")
+      return "The microphone is busy in another app. Close it and try again.";
+    return "Could not open the microphone" + (e && e.message ? ": " + e.message : ".") + " Sending still works.";
+  }
+
+  async function startListening() {
+    note(micNote, "");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      note(micNote, "This page can't reach a microphone here. It needs a secure (https) page in a normal browser tab. Sending still works.");
+      return;
+    }
+    var ac;
+    try { ac = audio(); } catch (e) { note(micNote, e.message); return; }
+    $("listen").disabled = true;
+    setStatus("Asking for the microphone…");
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: {
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    } catch (e) {
+      $("listen").disabled = false;
+      setStatus("Microphone off");
+      note(micNote, micError(e));
+      return;
+    }
+    var fs = ac.sampleRate;
+    var L = new C.Listener(fs, {
+      onMessage: function (r) { if (!deaf()) heardMessage(r); },
+      onEvent: function (ev) { if (ev.type === "fail" && !deaf()) heardJunk(ev); },
+      onControl: heardControl,
+    });
+    var src = ac.createMediaStreamSource(stream);
+    var an = ac.createAnalyser();
+    an.fftSize = 2048;
+    an.smoothingTimeConstant = 0.5;
+    src.connect(an);
+    var mute = ac.createGain();
+    mute.gain.value = 0;
+    mute.connect(ac.destination);
+    heard = { a: new Float32Array(Math.round(10 * fs)), at: 0, full: false, fs: fs };
+    var feed = function (chunk) {
+      if (!listening) return;
+      keepSound(chunk);
+      // deaf while we beep: feed silence, so we never read our own sound
+      try { L.push(deaf() ? new Float32Array(chunk.length) : chunk); } catch (e) { console.error(e); }
+    };
+    var tap = null;
+    try {
+      if (!ac.audioWorklet || typeof AudioWorkletNode === "undefined") throw new Error("no worklet");
+      var code = "class Tap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0}" +
+        "process(i){var c=i[0]&&i[0][0];if(c){for(var k=0;k<c.length;k++){this.b[this.n++]=c[k];" +
+        "if(this.n===this.b.length){this.port.postMessage(this.b.slice(0));this.n=0}}}return true}}registerProcessor('rt-tap',Tap);";
+      var url = URL.createObjectURL(new Blob([code], { type: "application/javascript" }));
+      await ac.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      tap = new AudioWorkletNode(ac, "rt-tap", { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: "explicit" });
+      tap.port.onmessage = function (e) { feed(e.data); };
+    } catch (e) {
+      tap = ac.createScriptProcessor(4096, 1, 1);      // older browsers, or worklets blocked
+      tap.onaudioprocess = function (e) { feed(new Float32Array(e.inputBuffer.getChannelData(0))); };
+    }
+    src.connect(tap);
+    tap.connect(mute);
+    listening = { stream: stream, src: src, an: an, tap: tap, mute: mute, L: L };
+    stream.getAudioTracks().forEach(function (t) {
+      t.onended = function () { stopListening(); note(micNote, "The microphone was switched off."); };
+    });
+    document.body.classList.add("hearing");
+    $("listen").disabled = false;
+    $("listen").textContent = "Stop talking";
+    setStatus("Listening and ready to send, " + (fs / 1000).toFixed(1) + " kHz");
+    draw();
+  }
+
+  function stopListening() {
+    if (!listening) return;
+    var l = listening;
+    listening = null;
+    try { l.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* gone */ }
+    try { l.src.disconnect(); l.tap.disconnect(); l.mute.disconnect(); } catch (e) { /* gone */ }
+    if (l.tap.port) l.tap.port.onmessage = null;
+    document.body.classList.remove("hearing");
+    $("listen").textContent = "Start talking";
+    $("meter").style.width = "0";
+    setStatus("Microphone off");
+    clearScope();
+  }
+
+  $("listen").onclick = function () { if (listening) stopListening(); else startListening(); };
+
+  // ---- spectrum
+  var cv = $("scope"), g = cv.getContext("2d");
+  var LO = 500, HI = 6500;
+  function sizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(cv.clientWidth * dpr);
+    cv.height = Math.round(cv.clientHeight * dpr);
+  }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function clearScope() {
+    sizeCanvas();
+    g.fillStyle = css("--scope-bg");
+    g.fillRect(0, 0, cv.width, cv.height);
+    var w = cv.width, x0 = (1000 - LO) / (HI - LO) * w, x1 = (5750 - LO) / (HI - LO) * w;
+    g.fillStyle = css("--scope-band");
+    g.fillRect(x0, 0, x1 - x0, cv.height);
+  }
+  var spec = null;
+  function draw() {
+    if (!listening) return;
+    var an = listening.an, w = cv.width, h = cv.height;
+    if (!spec || spec.length !== an.frequencyBinCount) spec = new Float32Array(an.frequencyBinCount);
+    an.getFloatFrequencyData(spec);
+    clearScope();
+    var binHz = an.context.sampleRate / an.fftSize, bars = Math.max(24, Math.floor(w / 6));
+    g.fillStyle = css("--scope-bar");
+    for (var b = 0; b < bars; b++) {
+      var f0 = LO + (HI - LO) * b / bars, f1 = LO + (HI - LO) * (b + 1) / bars, mx = -140;
+      for (var k = Math.floor(f0 / binHz); k <= Math.ceil(f1 / binHz) && k < spec.length; k++) mx = Math.max(mx, spec[k]);
+      var v = Math.max(0, Math.min(1, (mx + 100) / 80));
+      var bw = w / bars;
+      g.fillRect(b * bw + 1, h - v * h, Math.max(1, bw - 2), v * h);
+    }
+    var lv = listening.L.level;
+    $("meter").style.width = Math.min(100, Math.round(Math.sqrt(lv) * 100)) + "%";
+    requestAnimationFrame(draw);
+  }
+  clearScope();
+  window.addEventListener("resize", function () { if (!listening) clearScope(); });
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", function () { if (!listening) clearScope(); });
+  }
+  $("theme").addEventListener("click", function () { if (!listening) clearScope(); });
+
+  // ---- load a file
+  var fileStats = $("file-stats");
+  async function toSamples(bytes) {
+    try { return C.readWav(bytes); } catch (e) {
+      var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (!OAC) throw e;
+      var oac = new OAC(1, 1, 48000);
+      var ab = await oac.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      var x = new Float32Array(ab.length);
+      for (var c = 0; c < ab.numberOfChannels; c++) {
+        var d = ab.getChannelData(c);
+        for (var i = 0; i < x.length; i++) x[i] += d[i] / ab.numberOfChannels;
+      }
+      return { fs: ab.sampleRate, x: x };
+    }
+  }
+  async function decodeFile(file) {
+    fileStats.className = "stats";
+    fileStats.textContent = "Reading " + file.name + "…";
+    try {
+      var bytes = new Uint8Array(await file.arrayBuffer());
+      var w = await toSamples(bytes);
+      var found = 0;
+      var L = new C.Listener(w.fs, {
+        onMessage: function (r) { found++; showResult(r, file.name + " @ " + r.start.toFixed(2) + " s"); },
+        onControl: function (c) {
+          found++;
+          var it = chatItem("them", file.name + " @ " + c.start.toFixed(2) + " s",
+            c.kind === "ack" ? "(got it)" : "(say again, slower)");
+          it.meta.textContent = clock() + " · control signal · match " + c.score.toFixed(2);
+        },
+      });
+      var step = w.fs;                          // one second per tick keeps the page responsive
+      for (var i = 0; i < w.x.length; i += step) {
+        L.push(w.x.subarray(i, i + step));
+        await new Promise(function (r) { setTimeout(r, 0); });
+      }
+      L.flush();
+      fileStats.textContent = file.name + ": " + (w.x.length / w.fs).toFixed(1) + " s, " +
+        (found ? found + (found === 1 ? " signal" : " signals") + " found" : "nothing found");
+      if (!found) fileStats.className = "stats bad";
+    } catch (e) {
+      fileStats.className = "stats bad";
+      fileStats.textContent = "Could not read " + file.name + ": " + e.message;
+    }
+  }
+  $("file").onchange = function () { if (this.files[0]) decodeFile(this.files[0]); this.value = ""; };
+  var drop = $("drop");
+  ["dragenter", "dragover"].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave", "drop"].forEach(function (t) {
+    drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files[0];
+    if (f) decodeFile(f);
+  });
+})();
+</script>
+</body>
+</html>

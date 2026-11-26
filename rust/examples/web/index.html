@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  Robot tones in the browser, through the WebAssembly build.
+
+    cargo build -p robot-tones-wasm --target wasm32-unknown-unknown --release
+    wasm-bindgen --target web --out-dir examples/web/pkg target/wasm32-unknown-unknown/release/robot_tones_wasm.wasm
+    python3 -m http.server -d examples/web 8000      # then open http://localhost:8000
+
+  The microphone needs https or localhost.
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot tones (wasm)</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; }
+  input, button { font: inherit; padding: .4rem .6rem; }
+  #log { white-space: pre-wrap; font: 13px/1.4 ui-monospace, monospace; background: #f3f3f3; padding: .6rem; min-height: 8rem; }
+</style>
+<h1>Robot tones</h1>
+<p><button id="start">Start talking</button></p>
+<p><input id="text" value="Hello robot" size="28"> <button id="send" disabled>Send</button></p>
+<div id="log"></div>
+<script type="module">
+  import init, { Station } from "./pkg/robot_tones_wasm.js";
+  await init();
+  const log = (s) => { document.getElementById("log").textContent += s + "\n"; };
+  let ctx, station;
+  const now = () => ctx.currentTime;
+
+  function drain() {
+    for (let out; (out = station.poll()) !== undefined;) {
+      const o = JSON.parse(out);
+      if (o.type !== "play") { log(JSON.stringify(o)); continue; }
+      const x = station.sound();
+      const buf = ctx.createBuffer(1, x.length, ctx.sampleRate);
+      buf.getChannelData(0).set(x);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.onended = () => { station.played(now()); drain(); };
+      src.start();
+    }
+  }
+
+  document.getElementById("start").onclick = async () => {
+    ctx = new AudioContext();
+    const mic = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    station = new Station(ctx.sampleRate, "air");
+    const src = ctx.createMediaStreamSource(mic);
+    const tap = ctx.createScriptProcessor(4096, 1, 1);
+    tap.onaudioprocess = (e) => { station.pushAudio(now(), e.inputBuffer.getChannelData(0)); drain(); };
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    src.connect(tap); tap.connect(mute); mute.connect(ctx.destination);
+    setInterval(() => { station.tick(now()); drain(); }, 50);
+    document.getElementById("send").disabled = false;
+    log(`listening at ${ctx.sampleRate} Hz`);
+  };
+
+  document.getElementById("send").onclick = () => {
+    try { station.send(now(), document.getElementById("text").value); } catch (e) { log("! " + e.message); }
+    drain();
+  };
+</script>

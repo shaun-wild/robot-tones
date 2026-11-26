@@ -1,0 +1,196 @@
+[
+{
+"file": "py-00-sturdy.wav",
+"voice": "sturdy",
+"text": "Hello, my name is home server.",
+"fs": 44100,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-01-quick.wav",
+"voice": "quick",
+"text": "Robot 7 to base: battery 82%, all good.",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [
+{
+"kind": "nack",
+"start": 0.4612
+}
+],
+"python_controls": []
+},
+{
+"file": "py-02-flash.wav",
+"voice": "flash",
+"text": "Beep boop 🤖🔊 all systems go ✓",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-03-zip.wav",
+"voice": "zip",
+"text": "Status report from the garden robot: lights on, door closed, battery at 64%, temperature 21 degrees, water tank half full. The camera saw a fox near the shed at 3am and the kitchen robot says the coff",
+"fs": 44100,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-04-chime.wav",
+"voice": "chime",
+"text": "Hello, my name is home server.",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-05-air.wav",
+"voice": "air",
+"text": "Robot 7 to base: battery 82%, all good.",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-06-calm.wav",
+"voice": "calm",
+"text": "Beep boop 🤖🔊 all systems go ✓",
+"fs": 44100,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-07-air.wav",
+"voice": "air",
+"text": "Status report from the garden robot: lights on, door closed, battery at 64%, temperature 21 degrees, water tank half full. The camera saw a fox near the shed at 3am and the kitchen robot says the coff",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-08-flash.wav",
+"voice": "flash",
+"text": "Beep boop 🤖🔊 all systems go ✓",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "py-ack.wav",
+"control": "ack",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [
+{
+"kind": "ack",
+"start": 0.02
+}
+],
+"python_controls": [
+{
+"kind": "ack",
+"start": 0.02
+}
+]
+},
+{
+"file": "py-nack.wav",
+"control": "nack",
+"fs": 48000,
+"made_by": "python",
+"js_controls": [
+{
+"kind": "nack",
+"start": 0.02
+}
+],
+"python_controls": [
+{
+"kind": "nack",
+"start": 0.02
+}
+]
+},
+{
+"file": "js-00-air.wav",
+"voice": "air",
+"text": "Hello, my name is home server.",
+"fs": 48000,
+"made_by": "js",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "js-01-flash.wav",
+"voice": "flash",
+"text": "Robot 7 to base: battery 82%, all good.",
+"fs": 48000,
+"made_by": "js",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "js-02-calm.wav",
+"voice": "calm",
+"text": "Beep boop 🤖🔊 all systems go ✓",
+"fs": 48000,
+"made_by": "js",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "js-03-quick.wav",
+"voice": "quick",
+"text": "Status report from the garden robot: lights on, door closed, battery at 64%, temperature 21 degrees, water tank half full. The camera saw a fox near the shed at 3am and the kitchen robot says the coff",
+"fs": 48000,
+"made_by": "js",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "js-04-sturdy.wav",
+"voice": "sturdy",
+"text": "Hello, my name is home server.",
+"fs": 48000,
+"made_by": "js",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "js-05-zip.wav",
+"voice": "zip",
+"text": "Robot 7 to base: battery 82%, all good.",
+"fs": 48000,
+"made_by": "js",
+"js_controls": [],
+"python_controls": []
+},
+{
+"file": "js-ack.wav",
+"control": "ack",
+"fs": 44100,
+"made_by": "js",
+"js_controls": [
+{
+"kind": "ack",
+"start": 0.02
+}
+],
+"python_controls": [
+{
+"kind": "ack",
+"start": 0.02
+}
+]
+}
+]

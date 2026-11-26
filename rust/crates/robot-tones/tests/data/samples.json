@@ -1,0 +1,130 @@
+[
+{
+"file": "00-sturdy-16000.f32",
+"voice": "sturdy",
+"text": "Hello, my name is home server.",
+"fs": 16000
+},
+{
+"file": "01-quick-16000.f32",
+"voice": "quick",
+"text": "Hello, my name is home server.",
+"fs": 16000
+},
+{
+"file": "02-flash-16000.f32",
+"voice": "flash",
+"text": "Hello, my name is home server.",
+"fs": 16000
+},
+{
+"file": "03-zip-16000.f32",
+"voice": "zip",
+"text": "Hello, my name is home server.",
+"fs": 16000
+},
+{
+"file": "04-chime-16000.f32",
+"voice": "chime",
+"text": "Hello, my name is home server.",
+"fs": 16000
+},
+{
+"file": "05-air-16000.f32",
+"voice": "air",
+"text": "Hello, my name is home server.",
+"fs": 16000
+},
+{
+"file": "06-calm-16000.f32",
+"voice": "calm",
+"text": "Hello, my name is home server.",
+"fs": 16000
+},
+{
+"file": "07-sturdy-16000.f32",
+"voice": "sturdy",
+"text": "ok",
+"fs": 16000
+},
+{
+"file": "08-quick-16000.f32",
+"voice": "quick",
+"text": "ok",
+"fs": 16000
+},
+{
+"file": "09-flash-16000.f32",
+"voice": "flash",
+"text": "ok",
+"fs": 16000
+},
+{
+"file": "10-zip-16000.f32",
+"voice": "zip",
+"text": "ok",
+"fs": 16000
+},
+{
+"file": "11-chime-16000.f32",
+"voice": "chime",
+"text": "ok",
+"fs": 16000
+},
+{
+"file": "12-air-16000.f32",
+"voice": "air",
+"text": "ok",
+"fs": 16000
+},
+{
+"file": "13-calm-16000.f32",
+"voice": "calm",
+"text": "ok",
+"fs": 16000
+},
+{
+"file": "14-air-48000.f32",
+"voice": "air",
+"text": "Robot 7 to base: battery 82%, all good.",
+"fs": 48000
+},
+{
+"file": "15-flash-44100.f32",
+"voice": "flash",
+"text": "Robot 7 to base: battery 82%, all good.",
+"fs": 44100
+},
+{
+"file": "16-chime-22050.f32",
+"voice": "chime",
+"text": "I think I'm ready. Are you?",
+"fs": 22050
+},
+{
+"file": "17-air-8000.f32",
+"voice": "air",
+"text": "Beep boop 🤖🔊 all systems go ✓",
+"fs": 8000
+},
+{
+"file": "ack-48000.f32",
+"control": "ack",
+"fs": 48000
+},
+{
+"file": "ack-44100.f32",
+"control": "ack",
+"fs": 44100
+},
+{
+"file": "nack-48000.f32",
+"control": "nack",
+"fs": 48000
+},
+{
+"file": "nack-44100.f32",
+"control": "nack",
+"fs": 44100
+}
+]
